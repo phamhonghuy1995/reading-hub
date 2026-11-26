@@ -154,7 +154,7 @@ textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:1
 </div>
 <script>
 (()=>{
-const SALT=Uint8Array.from(atob('x1DluMoCov09JOcJP8nDjA=='),c=>c.charCodeAt(0)),KK='rh-web-key';
+const SALT=Uint8Array.from(atob('DBhYeF2Z8Q7ADaQjR93VUw=='),c=>c.charCodeAt(0)),KK='rh-web-key';
 const of=window.fetch.bind(window);let key=null,ready,resolve;ready=new Promise(r=>resolve=r);
 const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function dec(k,url){const r=await of(url,{cache:'no-cache'});if(!r.ok)throw new Error('http');const b=new Uint8Array(await r.arrayBuffer());
