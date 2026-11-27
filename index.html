@@ -69,7 +69,13 @@ header h1{font-size:clamp(24px,3vw,32px)}
 .par .fig2,.par .cap{font-size:calc(var(--fs) - 2px);color:var(--mut);font-style:italic}
 .par .vi{color:var(--vi)}
 .par .im{grid-column:1/-1;text-align:center}.par .im img{max-width:100%;border-radius:8px;border:1px solid var(--line);background:#fff}
-.only-en .par{grid-template-columns:minmax(0,1fr)}.only-en .par .vi{display:none}.only-en .lh{display:none}
+.only-en .par,.only-vi .par{grid-template-columns:minmax(0,1fr)}.only-en .par .vi,.only-vi .par .en{display:none}.only-en .lh,.only-vi .lh{display:none}
+.lang{display:flex;border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}.lang button{white-space:nowrap;border:0;min-height:34px;padding:0 10px;border-radius:7px;background:none;color:var(--mut)}
+.lang button[aria-pressed=true]{background:var(--blue2);color:var(--blue);font-weight:700}
+.sidec{margin-left:auto;border:0;min-height:32px;padding:0 8px;color:var(--mut);background:none;font-size:18px}
+.sideo{display:none;position:fixed;top:16px;left:16px;z-index:12;min-height:40px;padding:0 12px;font-size:18px;background:var(--bg)}
+.app.collapsed{grid-template-columns:minmax(0,1fr)}.app.collapsed .side{display:none}.app.collapsed main{padding-left:76px;margin:0 auto}
+.app.collapsed~.sideo{display:block}.app.collapsed~.player{left:50%;width:min(760px,calc(100% - 32px))}
 mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 2px;cursor:pointer}
 mark.ok{background:none;border-bottom:1px dashed var(--mut)}
 .spk{border:0;background:none;min-height:30px;padding:0 4px;color:var(--mut);vertical-align:middle}
@@ -125,11 +131,11 @@ textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:1
 .rprog{flex-basis:100%;height:3px;background:var(--line);margin-bottom:-1px}.rprog i{display:block;height:100%;width:0;background:var(--blue)}
 @media(max-width:1000px){.rd{grid-template-columns:minmax(0,1fr)}.aside{position:static}}
 @media(max-width:760px){
- .app{grid-template-columns:minmax(0,1fr)}.side{display:none}
+ .app,.app.collapsed{grid-template-columns:minmax(0,1fr)}.side{display:none}.app.collapsed main{padding-left:16px}.app.collapsed~.sideo{display:none}
  main{padding:20px 16px 90px}
  .mtop{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}.mtop .logo{padding:0;font-size:16px}.mtop .seg{margin:0}.mtop .seg button{min-height:40px}
  #reader>.box:first-child{border:0;padding:0;border-radius:0}.rdh{margin-top:6px}
- .rdt{margin:0 -16px 6px;padding:0 16px}.tabs{gap:14px}
+ .rdt{margin:0 -16px 6px;padding:0 16px}.lang .lf{display:none}.lang button{padding:0 9px}.tabs{gap:14px}
  .player{left:8px;right:8px;transform:none;width:auto;bottom:calc(64px + env(safe-area-inset-bottom))}.player .lbl{flex-basis:100%;order:-1}
  .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
  .bnav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;font-size:12px;color:var(--mut);text-decoration:none;min-height:52px}.bnav a.on{color:var(--blue)}
@@ -145,7 +151,7 @@ textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:1
 <body>
 <div class="app">
  <aside class="side">
-  <div class="logo"><svg viewBox="0 0 24 24" class="i"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6v14"/></svg>Reading Hub</div>
+  <div class="logo"><svg viewBox="0 0 24 24" class="i"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6v14"/></svg>Reading Hub<button class="sidec" id="sideC" aria-label="Thu gọn menu" title="Thu gọn menu">«</button></div>
   <a href="#tong-quan" data-v="tong-quan"><svg viewBox="0 0 24 24" class="i"><path d="M3 11l9-7 9 7v9H3z"/></svg>Tổng quan</a>
   <a href="#lich" data-v="lich"><svg viewBox="0 0 24 24" class="i"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Lịch đọc</a>
   <a href="#tu-vung" data-v="tu-vung"><svg viewBox="0 0 24 24" class="i"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Từ vựng</a>
@@ -171,8 +177,8 @@ textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:1
     <div class="box">
      <div class="rdh"><div><h2 id="rt"></h2><div class="mut" id="rc"></div></div>
       <div class="dnav"><button id="prev" aria-label="Ngày trước">←</button><select id="dsel" aria-label="Chọn ngày"></select><button id="next" aria-label="Ngày sau">→</button></div></div>
-     <div class="rdt"><div class="tabs" role="tablist"><button data-p="doc" class="on">Song ngữ</button><button data-p="tv">Từ vựng</button><button data-p="cq">Câu hỏi</button></div>
-      <div class="tool"><button aria-pressed="false" id="tAu" title="Nghe cả bài như sách nói"><svg viewBox="0 0 24 24" class="i"><path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/></svg>Nghe</button><button aria-pressed="false" id="tEn" title="Chỉ tiếng Anh">EN</button><button id="tSz" title="Cỡ chữ">Aa</button></div><div class="rprog"><i id="rprog"></i></div></div>
+     <div class="rdt"><div class="tabs" role="tablist"><button data-p="doc" class="on">Bài đọc</button><button data-p="tv">Từ vựng</button><button data-p="cq">Câu hỏi</button></div>
+      <div class="tool"><button aria-pressed="false" id="tAu" title="Nghe cả bài như sách nói"><svg viewBox="0 0 24 24" class="i"><path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/></svg>Nghe</button><div class="lang" role="group" aria-label="Ngôn ngữ bài đọc"><button data-l="en"><span class="lf">Tiếng </span>Anh</button><button data-l="vi"><span class="lf">Tiếng </span>Việt</button><button data-l="both">Song ngữ</button></div><button id="tSz" title="Cỡ chữ">Aa</button></div><div class="rprog"><i id="rprog"></i></div></div>
      <div class="pane on" id="p-doc"><div class="lh"><span>English</span><span>Tiếng Việt</span></div><div class="serif" id="par"><div class="load">Đang tải bài…</div></div>
       <div class="end" id="end"></div></div>
      <div class="pane" id="p-tv"><ul class="vl serif" id="dv"></ul></div>
@@ -205,6 +211,7 @@ textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:1
   </section>
  </main></div>
 </div>
+<button class="sideo" id="sideO" aria-label="Mở menu" title="Mở menu">☰</button>
 <nav class="bnav" aria-label="Điều hướng">
  <a href="#tong-quan" data-v="tong-quan"><svg viewBox="0 0 24 24" class="i"><path d="M3 11l9-7 9 7v9H3z"/></svg>Tổng quan</a>
  <a href="#doc" data-v="doc"><svg viewBox="0 0 24 24" class="i"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6v14"/></svg>Đọc</a>
@@ -358,7 +365,7 @@ async function openDay(n){
  $('par').innerHTML='<div class="par" id="pg">'+D.items.map((x,i)=>{
   if(x.t==='img')return `<div class="im"><img src="${esc(x.src)}" alt="Hình trong sách" loading="lazy"></div>`;
   const c={h:' h',eq:' eq',fig:' fig2',cap:' cap'}[x.t]||'';const idx=x.t==='p'?++k:0;
-  return `<div class="en${c}" data-i="${i}"${idx?` data-k="${idx}"`:''}>${x.t==='p'?mk(x.en)+' '+spk(x.en):esc(x.en)}</div><div class="vi${c}" data-i="${i}">${esc(x.vi||'')}</div>`}).join('')+'</div>';
+  return `<div class="en${c}" data-i="${i}"${idx?` data-k="${idx}"`:''}>${x.t==='p'?mk(x.en)+' '+spk(x.en):esc(x.en)}</div><div class="vi${c}" data-i="${i}"${idx?` data-k="${idx}"`:''}>${esc(x.vi||'')}</div>`}).join('')+'</div>';
  $('sum').innerHTML=D.summary.map(s=>`<li>${esc(s)}</li>`).join('');
  $('note').value=S.notes[n]||'';$('noteS').textContent='';
  renderDayVocab();renderQs();renderEnd();ring();
@@ -377,7 +384,13 @@ function renderQs(){const a=S.ans[cur]||[];
 $('p-cq').addEventListener('input',e=>{const i=e.target.dataset.q;if(i==null)return;(S.ans[cur]=S.ans[cur]||[])[i]=e.target.value;save();$('qaS').textContent='Đã lưu'});
 $('note').addEventListener('input',e=>{const v=e.target.value;if(v)S.notes[cur]=v;else delete S.notes[cur];save();$('noteS').textContent='Đã lưu'});
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('#reader .pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.p))});
-$('tEn').onclick=()=>{const on=$('tEn').getAttribute('aria-pressed')!=='true';$('tEn').setAttribute('aria-pressed',on);$('reader').classList.toggle('only-en',on)};
+let lang='en';try{lang=localStorage.getItem('rh-lang')||'en'}catch(e){}
+function applyLang(){if(!['en','vi','both'].includes(lang))lang='en';$('reader').classList.toggle('only-en',lang==='en');$('reader').classList.toggle('only-vi',lang==='vi');document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lang))}
+applyLang();document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>{lang=b.dataset.l;try{localStorage.setItem('rh-lang',lang)}catch(e){}applyLang()});
+let sideOff=false;try{sideOff=localStorage.getItem('rh-side')==='off'}catch(e){}
+function applySide(){document.querySelector('.app').classList.toggle('collapsed',sideOff)}applySide();
+$('sideC').onclick=()=>{sideOff=true;try{localStorage.setItem('rh-side','off')}catch(e){}applySide();$('sideO').focus()};
+$('sideO').onclick=()=>{sideOff=false;try{localStorage.setItem('rh-side','on')}catch(e){}applySide();$('sideC').focus()};
 let fs=17;$('tSz').onclick=()=>{fs=fs>=21?15:fs+2;$('par').style.setProperty('--fs',fs+'px');document.querySelector('#par .par')?.style.setProperty('--fs',fs+'px')};
 $('dsel').onchange=e=>location.hash='ngay-'+e.target.value;
 $('prev').onclick=()=>{const p=ready().filter(x=>x.n<cur).pop();if(p)location.hash='ngay-'+p.n};
