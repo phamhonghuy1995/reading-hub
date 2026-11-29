@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VNBank trong Reading Hub</title><link rel="stylesheet" href="static/style.css">
+<style>header.top{display:none}html,body{height:100%}#banweb{display:none}</style>
+<script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script></head>
+<body>
+<header class="top">
+  <b class="logo">VNBank</b>
+  <nav id="nav"></nav>
+  <span class="mut" id="banweb"></span><span class="mut" id="trangthai">…</span>
+  <button class="pill" id="btnCapNhat">⟳</button>
+  <button class="pill" id="btnNhatKy">Nhật ký</button>
+  <button class="pill" id="btnTheme">☾ Tối</button>
+</header>
+<main id="main"></main>
+<div id="toast"></div>
+<script src="static/shim.js"></script>
+<script src="static/dash.js"></script>
+<script src="static/nh.js"></script>
+<script src="static/bao_cao.js"></script>
+<script src="static/bcpt.js"></script>
+<script src="static/lnh.js"></script>
+<script src="static/tp_hnx.js"></script>
+<script src="static/app.js"></script>
+<script>
+{
+  /* Chỉ cho 3 mục của Reading Hub; theo màu nền của Reading Hub */
+  const OK = ['thong-ke', 'bao-cao', 'bc-phan-tich'];
+  let last = location.hash || '#thong-ke';
+  window.onhashchange = () => {
+    const p = location.hash.slice(1).split('/')[0];
+    if (!OK.includes(p)) { history.replaceState(null, '', last); return; }
+    last = location.hash; route();
+  };
+  const theo = () => { try { const m = parent.document.documentElement.dataset.mode;
+    const t = m === 'dark' ? 'toi' : 'sang';
+    if (document.documentElement.dataset.theme !== t) { datTheme(t); route(); } } catch (e) {} };
+  theo();
+  try { new MutationObserver(theo).observe(parent.document.documentElement, {attributes: true, attributeFilter: ['data-mode']}); } catch (e) {}
+}
+</script>
+</body></html>

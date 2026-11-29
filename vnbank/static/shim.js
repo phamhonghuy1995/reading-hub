@@ -1,0 +1,73 @@
+/* Bản web tĩnh của VNBank: thay máy chủ Python bằng dữ liệu chụp sẵn (data/*.gz). */
+(() => {
+  const MSG = 'Bản web chỉ để xem – thao tác này chỉ chạy trên app PC';
+  const realFetch = window.fetch.bind(window);
+  const gunzip = async buf => {
+    const ds = new DecompressionStream('gzip');
+    const txt = await new Response(new Blob([buf]).stream().pipeThrough(ds)).text();
+    return JSON.parse(txt);
+  };
+  const loadGz = async p => { const t = (await (await realFetch(p)).text()).trim(); const b = Uint8Array.from(atob(t), c => c.charCodeAt(0)); return gunzip(b); };
+  const MAN = loadGz('data/manifest.txt');           // {k: {key: shard}, t: {path: 'a'|'o'}, at: '...'}
+  const shards = {};
+  const shard = id => shards[id] || (shards[id] = loadGz('data/' + id + '.txt'));
+  const keyOf = (path, sp) => {
+    const ps = [...sp.entries()].sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
+    return path + (ps.length ? '?' + ps.map(([k, v]) => k + '=' + v).join('&') : '');
+  };
+  const lookup = async key => { const m = await MAN; const s = m.k[key]; if (s == null) return undefined; return (await shard(s))[key]; };
+  const json = (o, st = 200) => new Response(JSON.stringify(o), {status: st, headers: {'Content-Type': 'application/json'}});
+  const thieu = async (path, key) => { const m = await MAN; console.debug('VNB-MISS ' + (key || path)); return m.t[path] === 'a' ? [] : {loi: 'Không có dữ liệu này trong bản web (chỉ có trên app PC)', ok: false}; };
+  let daBao = 0;
+  const bao = () => { if (Date.now() - daBao < 3000) return; daBao = Date.now(); try { toast(MSG); } catch (e) {} };
+
+  window.fetch = async (input, opt = {}) => {
+    const url = new URL(typeof input === 'string' ? input : input.url, location.href);
+    const i = url.pathname.indexOf('/api/');
+    if (i < 0) return realFetch(input, opt);
+    const path = url.pathname.slice(i), method = (opt.method || 'GET').toUpperCase();
+    if (method === 'POST' && path === '/api/bo_loc') {   // chạy bộ lọc: dùng kết quả đã chụp sẵn
+      let b = {}; try { b = JSON.parse(opt.body || '{}'); } catch (e) {}
+      return json({id: `bl|${b.file}|${b.pham_vi}`});
+    }
+    if (method !== 'GET') { bao(); return json({ok: false, loi: MSG, tin: MSG}); }
+    const sp = url.searchParams;
+    // Một chỉ tiêu, nhiều ngân hàng: lấy bản đủ ngân hàng rồi lọc
+    if (path === '/api/ngan_hang/chuoi') {
+      const banks = (sp.get('bank') || '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+      const q = new URLSearchParams(sp); q.set('bank', '');
+      const r = await lookup(keyOf(path, q));
+      if (r === undefined) return json(await thieu(path));
+      return json(banks.length && r.ds ? {...r, ds: r.ds.filter(x => banks.includes(x.bank))} : r);
+    }
+    // Lịch kinh tế: chụp sẵn khoảng rộng, lọc theo ngày
+    if (path === '/api/lich_kt') {
+      const r = await lookup('/api/lich_kt?muc=' + (sp.get('muc') || '2'));
+      if (!Array.isArray(r)) return json([]);
+      const tu = sp.get('tu') || '0000', den = sp.get('den') || '9999';
+      return json(r.filter(x => !x.ngay || (x.ngay >= tu && x.ngay <= den)));
+    }
+    // Khung tuần/tháng/quý/năm/4H: gộp từ nến 1D/1H giống máy chủ
+    const QD = {'4H': '1H', '1W': '1D', '1M': '1D', '1Q': '1D', '1Y': '1D'};
+    if (path === '/api/nen' && QD[sp.get('khung')]) {
+      const kh = sp.get('khung'), q = new URLSearchParams(sp); q.set('khung', QD[kh]);
+      const goc = await lookup(keyOf(path, q));
+      if (!Array.isArray(goc)) return json([]);
+      const nhom = t => { const d = new Date(t * 1000);
+        if (kh === '4H') return Math.floor(t / 14400);
+        const y = d.getUTCFullYear(), m = d.getUTCMonth();
+        if (kh === '1Y') return y; if (kh === '1Q') return y * 4 + Math.floor(m / 3); if (kh === '1M') return y * 12 + m;
+        return Math.floor((Math.floor(t / 86400) - 4) / 7); };   // tuần bắt đầu thứ Hai
+      const out = []; let k0 = null, c = null;
+      for (const r of goc) { const k = nhom(r.time);
+        if (k !== k0) { if (c) out.push(c); c = {...r}; k0 = k; }
+        else { c.high = Math.max(c.high, r.high); c.low = Math.min(c.low, r.low); c.close = r.close; c.value = (c.value || 0) + (r.value || 0); } }
+      if (c) out.push(c);
+      return json(out);
+    }
+    let r = await lookup(keyOf(path, sp));
+    if (r === undefined && sp.has('_')) { const q = new URLSearchParams(sp); q.delete('_'); r = await lookup(keyOf(path, q)); }
+    return json(r === undefined ? await thieu(path, keyOf(path, sp)) : r);
+  };
+  MAN.then(m => { const e = document.getElementById('banweb'); if (e) e.textContent = 'Bản web · chỉ xem · chụp ' + m.at; }).catch(() => {});
+})();
