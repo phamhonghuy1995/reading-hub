@@ -10,7 +10,8 @@ function bcnEsc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').repla
 function bcnDong(t) {
   return bcnEsc(t).replace(/\[✎ ([^\]]*)\]/g, '<mark class="bcn-o">$1</mark>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 }
-function bcnHtml(md) {
+function bcnHtml(md, bd) {
+  bd = bd || {};
   const out = []; let bang = [];
   const xaBang = () => {
     if (!bang.length) return;
@@ -25,6 +26,8 @@ function bcnHtml(md) {
     if (t.startsWith('|')) { bang.push(t.replace(/^\||\|$/g, '').split('|')); continue; }
     xaBang();
     if (!t) continue;
+    const mb = t.match(BD_DONG);
+    if (mb) { out.push(bd[mb[1]] ? `<div class="bcn-bd">${bdSvg(bd[mb[1]]).svg}</div>` : `<p class="mut bcn-bd0">📊 ${bcnEsc(t.replace(BD_DONG, '').trim())} – chưa có số liệu (bấm ⟳ Lấy lại số liệu)</p>`); continue; }
     if (t.startsWith('### ')) out.push(`<h3 class="bcn-h3">${bcnDong(t.slice(4))}</h3>`);
     else if (t.startsWith('## ')) out.push(`<h2>${bcnDong(t.slice(3))}</h2>`);
     else if (t.startsWith('# ')) out.push(`<h1>${bcnDong(t.slice(2))}</h1>`);
@@ -36,7 +39,7 @@ function bcnHtml(md) {
 }
 
 async function baoCao() {
-  let mau = nho('bcn_mau') || '3', ngay = '', daLuu = false, doi = false;
+  let mau = nho('bcn_mau') || '3', ngay = '', daLuu = false, doi = false, bd = {};
   let bc5 = nho('bcn5_bc') || 'RL', nhieu5 = nho('bcn5_nhieu') === '1', meta5 = null, ky5 = '', ma5 = nho('bcn5_ma') || 'MBB';
   M.innerHTML = `<div class="bcn">
    <aside class="card bcn-ds"><h3>Đã lưu</h3><div id="bcnDs" class="mut">…</div></aside>
@@ -75,7 +78,7 @@ async function baoCao() {
       (doi ? '<span class=dn>● chưa lưu thay đổi</span>' : daLuu ? '<span class=up>✓ đã lưu</span>' : '<span class=mut>bản nháp app tự điền, chưa lưu</span>') +
       ` · ${n ? `còn <b>${n}</b> ô cần viết` : '<span class=up>đã viết hết các ô</span>'}${them}`;
   };
-  const veXem = () => { xem.innerHTML = bcnHtml(soan.value); trangThai(); };
+  const veXem = () => { xem.innerHTML = bcnHtml(soan.value, bd); trangThai(); };
   const veDs = async () => {
     const ds = await api('/api/bao_cao_ngay/ds');
     const dong = x => `<div class="bcn-muc ${x.ngay === ngay && x.mau === mau ? 'on' : ''}" data-ngay="${x.ngay}" data-m="${x.mau}">
@@ -102,7 +105,7 @@ async function baoCao() {
     } else url = `/api/bao_cao_ngay/tao?mau=${mau}&ngay=${$('#bcnNgay').value || ''}&ds=${encodeURIComponent(dm)}${moi ? '&moi=1' : ''}`;
     const r = await api(url);
     if (r.loi) { $('#bcnTt').innerHTML = `<span class=dn>Lỗi: ${bcnEsc(r.loi)}</span>`; return; }
-    ngay = r.ngay; if (mau !== '5') $('#bcnNgay').value = r.ngay; soan.value = r.noi_dung; daLuu = r.da_luu; doi = false;
+    ngay = r.ngay; if (mau !== '5') $('#bcnNgay').value = r.ngay; soan.value = r.noi_dung; bd = r.bieu_do || {}; daLuu = r.da_luu; doi = false;
     veXem(); if (r.da_luu) trangThai(` · sửa lần cuối ${r.sua_luc}`); veDs();
   };
   const luu = async () => {
@@ -110,7 +113,9 @@ async function baoCao() {
     if (r.ok) { daLuu = true; doi = false; trangThai(); veDs(); toast('Đã lưu báo cáo ' + ngay.split('-').reverse().join('/')); } else toast(r.loi || 'Lỗi lưu');
   };
   const xuat = async dd => {
-    const r = await api('/api/bao_cao_ngay/xuat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ngay, mau, noi_dung: soan.value, dinh_dang: dd})});
+    let anh = {};
+    try { anh = await bdAnh(soan.value, bd); } catch (e) { toast('Không vẽ được biểu đồ để xuất – xuất phần chữ'); }
+    const r = await api('/api/bao_cao_ngay/xuat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ngay, mau, noi_dung: soan.value, dinh_dang: dd, anh})});
     if (!r.ok) { toast(r.loi || 'Lỗi xuất'); return; }
     toast('Đã xuất ' + r.ten); trangThai(` · đã xuất <a href="/api/bao_cao_ngay/tai?f=${encodeURIComponent(r.ten)}">${r.ten}</a>`);
   };
@@ -177,4 +182,132 @@ async function baoCao() {
     document.querySelectorAll('#bcnMau .pill').forEach(x => x.classList.toggle('on', x.dataset.mau === mau)); mo(); };
   window.onbeforeunload = () => (location.hash.startsWith('#bao-cao') && doi) ? 'Chưa lưu' : undefined;
   await mo();
+}
+
+/* ---------- Biểu đồ minh họa (Mẫu 3, 4, 5) ----------
+   Trong bài, dòng "📊 [bd:id] Tiêu đề" được thay bằng hình; số liệu biểu đồ do server trả kèm (r.bieu_do).
+   Vẽ bằng SVG tự viết: xem trước dùng màu theo giao diện, xuất Word dùng nền trắng. */
+const BD_MAU = ['#2563eb', '#f59e0b', '#10b981', '#a855f7', '#ef4444', '#0891b2', '#84cc16', '#64748b'];
+const BD_TANG = '#16a34a', BD_GIAM = '#dc2626';
+const BD_DONG = /^📊 \[bd:([\w-]+)\]/;
+const bdSo = (v, d = 1) => v == null ? '–' : Number(v).toLocaleString('vi-VN', {maximumFractionDigits: d, minimumFractionDigits: 0});
+function bdBuoc(min, max, n = 5) {
+  if (min === max) { min -= 1; max += 1; }
+  const tho = (max - min) / n, mu = Math.pow(10, Math.floor(Math.log10(tho))), r = tho / mu;
+  const b = (r <= 1 ? 1 : r <= 2 ? 2 : r <= 2.5 ? 2.5 : r <= 5 ? 5 : 10) * mu;
+  const a = Math.floor(min / b) * b, z = Math.ceil(max / b) * b, ds = [];
+  for (let x = a; x <= z + b / 2; x += b) ds.push(+x.toFixed(10));
+  return {min: a, max: z, ds, le: b < 1 ? Math.min(3, Math.ceil(-Math.log10(b))) : 0};
+}
+function bdSvg(s, tm) {
+  tm = tm || {chu: 'currentColor', phu: 'currentColor', luoi: 'rgba(128,128,128,.22)', nen: 'none', mo: .6};
+  const W = 720, esc = bcnEsc, ch = s.chuoi.filter(c => c.gt && c.gt.some(v => v != null));
+  const tx = (x, y, t, k = {}) => `<text x="${x}" y="${y}" fill="${k.fill || tm.chu}" font-size="${k.size || 11}" ${k.anchor ? `text-anchor="${k.anchor}"` : ''} ${k.w ? `font-weight="${k.w}"` : ''} ${k.op ? `opacity="${k.op}"` : ''}>${esc(String(t))}</text>`;
+  const out = [];
+  let T = 24;
+  out.push(tx(0, 15, s.tieu_de, {size: 13, w: 600}));
+  const chuGiai = s.loai !== 'ngang' && (ch.length > 1 || s.loai === 'duong');
+  if (chuGiai) {
+    let x = 0;
+    ch.forEach((c, i) => {
+      const m = BD_MAU[i % BD_MAU.length], dai = c.ten.length * 6.2 + 26;
+      if (x + dai > W) { x = 0; T += 16; }
+      out.push(c.kieu === 'cot' || s.loai !== 'duong' ? `<rect x="${x}" y="${T + 3}" width="12" height="9" fill="${m}" opacity="${c.kieu === 'cot' && c.truc === 'phai' ? .45 : .9}"/>`
+        : `<line x1="${x}" x2="${x + 14}" y1="${T + 8}" y2="${T + 8}" stroke="${m}" stroke-width="2" ${c.kieu === 'net_dut' ? 'stroke-dasharray="4 3"' : ''}/>`);
+      out.push(tx(x + 18, T + 12, c.ten, {size: 11})); x += dai;
+    });
+    T += 24;
+  } else T += 6;
+  if (s.dv && s.loai !== 'ngang') out.push(tx(W, 15, 'Đơn vị: ' + s.dv, {anchor: 'end', size: 10.5, op: tm.mo}));
+  let H;
+  if (s.loai === 'ngang') {
+    const gt = ch[0].gt, n = s.nhan.length, hang = 21, Lb = 190, R = 60;
+    H = T + n * hang + 26;
+    const vs = gt.filter(v => v != null), lo = Math.min(0, ...vs), hi = Math.max(0, ...vs);
+    const Lx = Lb + (lo < 0 ? 56 : 0), sx = v => Lx + (v - lo) / ((hi - lo) || 1) * (W - Lx - R), x0 = sx(0), noi = new Set(s.noi_bat || []);
+    out.push(`<line x1="${x0}" x2="${x0}" y1="${T - 4}" y2="${T + n * hang}" stroke="${tm.chu}" opacity=".35"/>`);
+    s.nhan.forEach((t, i) => {
+      const v = gt[i], y = T + i * hang, dam = noi.has(t);
+      out.push(tx(Lb - 8, y + 14, t.length > 30 ? t.slice(0, 29) + '…' : t, {anchor: 'end', w: dam ? 700 : 400}));
+      if (v == null) return;
+      const a = sx(Math.min(0, v)), b = sx(Math.max(0, v)), mau = s.noi_bat && s.noi_bat.length && !lo ? (dam ? BD_MAU[0] : '#94a3b8') : v >= 0 ? BD_TANG : BD_GIAM;
+      out.push(`<rect x="${a}" y="${y + 4}" width="${Math.max(1, b - a)}" height="${hang - 8}" rx="2" fill="${mau}" opacity="${dam || !s.noi_bat ? .9 : .75}"/>`);
+      out.push(tx(v >= 0 ? b + 4 : a - 4, y + 14, bdSo(v, Math.abs(v) >= 100 ? 0 : 2) + (s.dv === '%' ? '%' : ''), {anchor: v >= 0 ? 'start' : 'end', size: 10.5, w: dam ? 700 : 400}));
+    });
+  } else {
+    H = T + 200 + 34;
+    const trai = ch.filter(c => c.truc !== 'phai'), phai = ch.filter(c => c.truc === 'phai');
+    const L = 54, R = phai.length ? 58 : (s.loai === "duong" ? 46 : 14), B = H - 34, n = s.nhan.length, pw = W - L - R, band = pw / n;
+    const mien = (ds, tu0) => {
+      let v = [];
+      if (s.loai === 'chong') s.nhan.forEach((_, i) => { let d = 0, a = 0; ds.forEach(c => { const x = c.gt[i]; if (x > 0) d += x; else if (x < 0) a += x; }); v.push(d, a); });
+      else ds.forEach(c => c.gt.forEach(x => x != null && v.push(x)));
+      if (tu0 || s.moc_0) v.push(0);
+      const lo = Math.min(...v), hi = Math.max(...v), pad = s.loai === 'chong' ? 0 : (hi - lo) * (tu0 ? .05 : .08);
+      return bdBuoc(tu0 && lo >= 0 ? 0 : lo - pad, hi + pad, 5);
+    };
+    const coCot = s.loai !== 'duong' || trai.some(c => c.kieu === 'cot');
+    const tl = mien(trai, coCot), tp = phai.length ? mien(phai, phai.some(c => c.kieu === 'cot')) : null;
+    const sy = (v, t) => B - (v - t.min) / ((t.max - t.min) || 1) * (B - T), xc = i => L + (i + .5) * band;
+    tl.ds.forEach(v => { const y = sy(v, tl); out.push(`<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${tm.luoi}"/>`, tx(L - 6, y + 4, bdSo(v, tl.le), {anchor: 'end', size: 10.5, op: tm.mo})); });
+    if (tp) tp.ds.forEach(v => out.push(tx(W - R + 6, sy(v, tp) + 4, bdSo(v, tp.le), {size: 10.5, op: tm.mo})));
+    if (tl.min < 0 && tl.max > 0) out.push(`<line x1="${L}" x2="${W - R}" y1="${sy(0, tl)}" y2="${sy(0, tl)}" stroke="${tm.chu}" opacity=".45"/>`);
+    const buocNhan = Math.max(1, Math.ceil(n / 8));
+    s.nhan.forEach((t, i) => { if (i % buocNhan === 0 || i === n - 1 && n - 1 - i < buocNhan && (n - 1) % buocNhan > buocNhan / 2) out.push(tx(xc(i), B + 16, t, {anchor: 'middle', size: 10.5, op: tm.mo})); });
+    if (s.loai === 'duong') {
+      ch.forEach((c, k) => {
+        const t = c.truc === 'phai' ? tp : tl, m = BD_MAU[k % BD_MAU.length];
+        if (c.kieu === 'cot') {
+          const y0 = sy(Math.max(t.min, Math.min(0, t.max)), t), w = Math.max(1, band * .7);
+          c.gt.forEach((v, i) => { if (v == null) return; const y = sy(v, t);
+            const mau = c.truc === 'phai' ? m : v >= 0 ? BD_TANG : BD_GIAM;
+            out.push(`<rect x="${xc(i) - w / 2}" y="${Math.min(y, y0)}" width="${w}" height="${Math.max(.5, Math.abs(y0 - y))}" fill="${mau}" opacity="${c.truc === 'phai' ? .28 : .75}"/>`); });
+        } else {
+          let d = '', moi = true;
+          c.gt.forEach((v, i) => { if (v == null) { moi = true; return; } d += `${moi ? 'M' : 'L'}${xc(i).toFixed(1)},${sy(v, t).toFixed(1)}`; moi = false; });
+          out.push(`<path d="${d}" fill="none" stroke="${m}" stroke-width="${c.kieu === 'net_dut' ? 1.4 : 2}" ${c.kieu === 'net_dut' ? 'stroke-dasharray="5 3"' : ''} stroke-linejoin="round"/>`);
+          // ít điểm và ít đường: ghi số mọi điểm; còn lại chỉ ghi số điểm cuối
+          const ghi = n <= 12 && ch.filter(x => x.kieu !== 'cot').length <= 2;
+          let cuoi = -1; c.gt.forEach((v, i) => { if (v != null) cuoi = i; });
+          c.gt.forEach((v, i) => {
+            if (v == null || !(ghi || i === cuoi)) return;
+            if (n <= 12) out.push(`<circle cx="${xc(i)}" cy="${sy(v, t)}" r="3" fill="${m}"/>`);
+            out.push(tx(xc(i) + (ghi ? 0 : 4), sy(v, t) + (ghi ? -7 : 4), bdSo(v, Math.abs(v) >= 100 ? 0 : 2), {anchor: ghi ? 'middle' : 'start', size: 10, fill: m, w: ghi ? 400 : 600}));
+          });
+        }
+      });
+    } else {
+      const nc = ch.length, chong = s.loai === 'chong', w = chong ? band * .55 : Math.min(34, band * .78 / nc), y0 = sy(Math.max(tl.min, Math.min(0, tl.max)), tl);
+      const ghiSo = chong ? n * nc <= 24 : n * nc <= 30;
+      s.nhan.forEach((_, i) => {
+        let d = 0, a = 0;
+        ch.forEach((c, k) => {
+          const v = c.gt[i]; if (v == null) return;
+          const m = nc === 1 && s.moc_0 ? (v >= 0 ? BD_TANG : BD_GIAM) : BD_MAU[k % BD_MAU.length];
+          let x, ya, yb;
+          if (chong) { x = xc(i) - w / 2; if (v >= 0) { ya = sy(d + v, tl); yb = sy(d, tl); d += v; } else { ya = sy(a, tl); yb = sy(a + v, tl); a += v; } }
+          else { x = xc(i) - nc * w / 2 + k * w; const y = sy(v, tl); ya = Math.min(y, y0); yb = Math.max(y, y0); }
+          out.push(`<rect x="${x + (chong ? 0 : 1)}" y="${ya}" width="${chong ? w : w - 2}" height="${Math.max(.5, yb - ya)}" fill="${m}" opacity=".88"/>`);
+          if (ghiSo && (!chong || yb - ya > 13)) out.push(tx(x + w / 2, chong ? (ya + yb) / 2 + 4 : (v >= 0 ? ya - 4 : yb + 12), bdSo(v, Math.abs(v) >= 100 ? 0 : 1),
+            {anchor: 'middle', size: 10, fill: chong ? '#fff' : tm.chu}));
+        });
+      });
+    }
+  }
+  if (s.nguon) out.push(tx(0, H - 4, 'Ghi chú: ' + s.nguon, {size: 10, op: tm.mo}));
+  return {w: W, h: H, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Segoe UI,Arial,sans-serif" style="max-width:100%;height:auto;background:${tm.nen}">${tm.nen !== 'none' ? `<rect width="${W}" height="${H}" fill="${tm.nen}"/>` : ''}${out.join('')}</svg>`};
+}
+/* Hình PNG nền trắng cho file Word: {id: {png (base64), w, h}} */
+async function bdAnh(md, bd) {
+  const out = {}, tm = {chu: '#1f2937', phu: '#6b7280', luoi: '#e5e7eb', nen: '#ffffff', mo: .75};
+  for (const d of md.split('\n')) {
+    const m = d.trim().match(BD_DONG); if (!m || !bd[m[1]] || out[m[1]]) continue;
+    const {w, h, svg} = bdSvg(bd[m[1]], tm);
+    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    await new Promise((ok, loi) => { img.onload = ok; img.onerror = loi; });
+    const cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2;
+    const g = cv.getContext('2d'); g.scale(2, 2); g.drawImage(img, 0, 0, w, h);
+    out[m[1]] = {png: cv.toDataURL('image/png').split(',')[1], w, h};
+  }
+  return out;
 }

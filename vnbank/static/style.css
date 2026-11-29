@@ -352,3 +352,5 @@ mark.bcn-o{background:#fff3bf;color:#7a5a00;border-radius:3px;padding:0 3px}
 .lnh-chon{display:flex;gap:4px;flex-wrap:wrap}
 .lnh-k{padding:3px 9px;font-size:12px}.lnh-k i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
 .lnh-k:not(.on) i{opacity:.35}
+.bcn-bd{margin:8px 0 12px;padding:8px 6px 4px;border:1px solid var(--bd,rgba(128,128,128,.25));border-radius:8px;overflow-x:auto}
+.bcn-bd svg{display:block;width:100%;height:auto}.bcn-bd0{font-size:12.5px;font-style:italic}
