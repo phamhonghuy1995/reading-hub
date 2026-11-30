@@ -1877,17 +1877,29 @@ function veDuongCong(kh, a, b, nhanA, nhanB) {
       arr.map((y, i) => y == null ? '' : `<circle cx="${X(i)}" cy="${Y(y)}" r="${r}" fill="${mau}"/>`).join(''); };
   const nhan = kh.map((k, i) => `<text x="${X(i)}" y="${H - 16}" text-anchor="middle" font-size="11" fill="${css('--mu')}">${k}</text>`).join('');
   const gt = a.map((y, i) => y == null ? '' : `<text x="${X(i)}" y="${Y(y) - 10}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${css('--ac')}">${so(y, 2)}</text>`).join('');
-  return `<svg width="100%" viewBox="0 0 ${W} ${H}">${luoi}${duong(b, css('--mu'), 1, 3)}${duong(a, css('--ac'), 0, 4)}${gt}${nhan}
+  const _X = kh.map((_, i) => X(i));
+  const _cols = [{ ten: nhanA, mau: css('--ac'), v: a, suf: '%', dp: 2 }];
+  if (b && b.some(x => x != null)) _cols.push({ ten: nhanB || 'So sánh', mau: css('--mu'), v: b, suf: '%', dp: 2 });
+  const _tip = JSON.stringify({ W, X: _X, lab: kh, cols: _cols }).replace(/'/g, '&#39;');
+  return `<svg width="100%" viewBox="0 0 ${W} ${H}" data-tip='${_tip}'>${luoi}
+    <line class="xh" x1="0" x2="0" y1="${pad.t}" y2="${H - pad.b}" stroke="${css('--mu')}" stroke-dasharray="3 3" opacity="0"/>
+    ${duong(b, css('--mu'), 1, 3)}${duong(a, css('--ac'), 0, 4)}${gt}${nhan}
     <text x="${W - pad.r}" y="${pad.t - 6}" text-anchor="end" font-size="11.5" fill="${css('--mu')}">
       <tspan fill="${css('--ac')}" font-weight="700">● ${nhanA}</tspan>   <tspan>── ${nhanB || ''}</tspan></text></svg>`;
 }
 
 async function bondVN() {
   const H = $('#tpvn'); H.innerHTML = '<div class="soon">Đang tải…</div>';
-  let loai = nho('tp_loai') || 'spot', ngay = nho('tp_ngay') || '', ss = '';
+  let loai = nho('tp_loai') || 'par', ngay = nho('tp_ngay') || '', ss = '';
+  if (!['par', 'spot_lt', 'ytm'].includes(loai)) loai = 'par';
   let khLS = (nho('tp_khls') || '1Y,5Y,10Y').split(',');
+  let tpkhung = nho('tp_khung') || '1Y';
   const nap = async () => {
-    const d = await api(`/api/tp_vn?loai=${loai}${ngay ? '&ngay=' + ngay : ''}${ss ? '&so_sanh=' + ss : ''}`);
+    let d = await api(`/api/tp_vn?loai=${loai}${ngay ? '&ngay=' + ngay : ''}${ss ? '&so_sanh=' + ss : ''}`);
+    if (!(d.ngays && d.ngays.length) && loai !== 'par') {   // mục đang chọn chưa có số → tự chuyển về Par yield
+      const d2 = await api('/api/tp_vn?loai=par');
+      if (d2.ngays && d2.ngays.length) { loai = 'par'; nho('tp_loai', 'par'); d = d2; }
+    }
     const [ls, dt_] = await Promise.all([
       api(`/api/tp_vn/lich_su?loai=${loai}&ky_han=${khLS.join(',')}`), api('/api/tp_vn/dau_thau')]);
     ve(d, ls, dt_);
@@ -1913,7 +1925,7 @@ async function bondVN() {
         <select class="pill" id="tpng">${d.ngays.map(x => `<option ${x === d.ngay ? 'selected' : ''}>${x}</option>`).join('')}</select>
         <span class=mut style="font-size:12px">So với</span>
         <select class="pill" id="tpss">${d.ngays.map(x => `<option ${x === d.so_sanh ? 'selected' : ''}>${x}</option>`).join('')}</select>
-        ${[['spot', 'Spot rate'], ['ytm', 'Lợi suất giao dịch']].map(([k, t]) => `<button class="pill ${k === loai ? 'on' : ''}" data-tpl="${k}">${t}</button>`).join('')}
+        ${[['par', 'Par yield'], ['spot_lt', 'Spot liên tục'], ['ytm', 'Lợi suất giao dịch']].map(([k, t]) => `<button class="pill ${k === loai ? 'on' : ''}" data-tpl="${k}">${t}</button>`).join('')}
         <span style="margin-left:auto;display:flex;gap:6px"><button class="pill" id="tpnap">Nạp file HNX</button><button class="pill" id="tptay">Nhập tay</button></span></div>
       <div id="tpform"></div>
       <div class="grid k8">
@@ -1938,16 +1950,22 @@ async function bondVN() {
       </div>
       <div class="grid"><div class="card"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           <h3 style="margin:0">Diễn biến theo thời gian</h3>
+          <span style="display:flex;gap:4px;flex-wrap:wrap">${[['1M', '1 tháng'], ['3M', '3 tháng'], ['6M', '6 tháng'], ['1Y', '1 năm']].map(([k, t]) => `<button class="pill ${k === tpkhung ? 'on' : ''}" data-tprange="${k}" style="padding:3px 9px;font-size:12px">${t}</button>`).join('')}</span>
           <span style="margin-left:auto;display:flex;gap:4px;flex-wrap:wrap">${['1Y', '2Y', '5Y', '10Y', '15Y', '30Y'].map(k => `<button class="pill ${khLS.includes(k) ? 'on' : ''}" data-tpk="${k}" style="padding:3px 9px;font-size:12px">${k}</button>`).join('')}</span></div>
-        ${veLichSuTP(ls)}
+        ${veLichSuTP(locKhungTP(ls, tpkhung))}
         <div class="wa">Đường đứt là lợi suất trái phiếu chính phủ Mỹ kỳ hạn 10 năm (FRED – DGS10) để so chênh lệch.</div></div></div>
       <div class="grid"><div class="card"><h3>Kết quả đấu thầu gần đây</h3>
-        ${dt_.length ? `<table><tr><th>Ngày</th><th>Kỳ hạn</th><th class=r>Gọi thầu</th><th class=r>Đăng ký</th><th class=r>Trúng thầu</th><th class=r>Tỷ lệ đăng ký</th><th class=r>Lãi suất trúng</th><th class=r>Lãi suất trần</th></tr>
-          ${dt_.map(x => `<tr><td>${x.ngay}</td><td><b>${x.ky_han}</b></td><td class=r>${so(x.goi_thau, 0)}</td><td class=r>${so(x.dang_ky, 0)}</td>
-            <td class=r>${so(x.trung_thau, 0)}</td><td class=r>${(x.dang_ky && x.goi_thau) ? so(x.dang_ky / x.goi_thau, 2) + ' lần' : '–'}</td>
-            <td class=r><b>${so(x.ls_trung, 2)}%</b></td><td class=r>${so(x.ls_tran, 2)}%</td></tr>`).join('')}</table>
-          <div class="wa">Khối lượng theo đơn vị trong file HNX (thường là tỷ đồng). Tỷ lệ đăng ký trên gọi thầu càng cao thì cầu càng mạnh.</div>`
-          : '<div class="soon">Chưa nạp file kết quả đấu thầu</div>'}</div></div>`;
+        ${dt_.length ? (() => {
+          const grp = {}, order = [];
+          dt_.forEach(x => { if (!grp[x.ngay]) { grp[x.ngay] = []; order.push(x.ngay); } grp[x.ngay].push(x); });
+          const S = (arr, k) => arr.reduce((a, x) => a + (x[k] || 0), 0);
+          const rowHtml = x => `<tr><td>${x.ngay}</td><td><b>${x.ky_han}</b></td><td class=r>${so(x.goi_thau, 0)}</td><td class=r>${so(x.dang_ky, 0)}</td><td class=r>${so(x.trung_thau, 0)}</td><td class=r>${(x.dang_ky && x.goi_thau) ? so(x.dang_ky / x.goi_thau, 2) + ' lần' : '–'}</td><td class=r><b>${so(x.ls_trung, 2)}%</b></td><td class=r>${x.ls_tran ? so(x.ls_tran, 1) : '–'}</td></tr>`;
+          const subHtml = (n, arr) => `<tr style="background:var(--grid);font-weight:600"><td colspan=2>Σ ${n}</td><td class=r>${so(S(arr, 'goi_thau'), 0)}</td><td class=r>${so(S(arr, 'dang_ky'), 0)}</td><td class=r>${so(S(arr, 'trung_thau'), 0)}</td><td class=r>–</td><td class=r>–</td><td class=r>${so(S(arr, 'ls_tran'), 1)}</td></tr>`;
+          const body = order.map(n => grp[n].map(rowHtml).join('') + subHtml(n, grp[n])).join('');
+          return `<div style="font-size:13px;margin:4px 0 8px">YTD <b>${order.length}</b> phiên · gọi thầu <b>${so(S(dt_, 'goi_thau'), 0)}</b> · trúng thầu <b>${so(S(dt_, 'trung_thau'), 0)}</b> · số tiền trúng <b>${so(S(dt_, 'ls_tran'), 0)}</b> tỷ</div>
+          <div style="max-height:440px;overflow:auto"><table><tr><th>Ngày</th><th>Kỳ hạn</th><th class=r>Gọi thầu</th><th class=r>Đăng ký</th><th class=r>Trúng thầu</th><th class=r>Tỷ lệ ĐK</th><th class=r>LS trúng</th><th class=r>Số tiền trúng</th></tr>${body}</table></div>
+          <div class="wa">Đơn vị tỷ đồng. Mỗi phiên có dòng Σ tổng phiên; dòng trên cùng là tổng YTD. "Số tiền trúng thầu" gồm phần giá trên/dưới mệnh giá.</div>`;
+        })() : '<div class="soon">Chưa nạp file kết quả đấu thầu</div>'}</div></div>`;
     gan();
     const g1 = $('#tpng'), g2 = $('#tpss');
     if (g1) g1.onchange = e => { ngay = e.target.value; nho('tp_ngay', ngay); nap(); };
@@ -1956,6 +1974,8 @@ async function bondVN() {
     H.querySelectorAll('[data-tpk]').forEach(b => b.onclick = () => { const k = b.dataset.tpk;
       khLS = khLS.includes(k) ? khLS.filter(x => x !== k) : [...khLS, k];
       if (!khLS.length) khLS = [k]; nho('tp_khls', khLS.join(',')); nap(); });
+    H.querySelectorAll('[data-tprange]').forEach(b => b.onclick = () => { tpkhung = b.dataset.tprange; nho('tp_khung', tpkhung); nap(); });
+    H.querySelectorAll('svg[data-tip]').forEach(ganTooltipSVG);
   };
   function gan() {
     const n = $('#tpnap'); if (n) n.onclick = async () => {
@@ -1997,6 +2017,35 @@ async function bondVN() {
   nap();
 }
 
+function ganTooltipSVG(sv) {
+  let m; try { m = JSON.parse(sv.dataset.tip); } catch (e) { return; }
+  if (!m || !m.X || !m.X.length) return;
+  let tip = document.getElementById('svgtip');
+  if (!tip) { tip = document.createElement('div'); tip.id = 'svgtip';
+    tip.style.cssText = 'position:fixed;pointer-events:none;background:rgba(24,26,32,.94);color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:5px 8px;font-size:12px;line-height:1.55;box-shadow:0 3px 12px rgba(0,0,0,.3);display:none;z-index:9999;white-space:nowrap';
+    document.body.appendChild(tip); }
+  const xh = sv.querySelector('.xh');
+  sv.addEventListener('mousemove', ev => {
+    const r = sv.getBoundingClientRect(); if (!r.width) return;
+    const sx = (ev.clientX - r.left) / r.width * m.W;
+    let bi = 0, bd = 1e9; m.X.forEach((x, i) => { const dd = Math.abs(x - sx); if (dd < bd) { bd = dd; bi = i; } });
+    if (xh) { xh.setAttribute('x1', m.X[bi]); xh.setAttribute('x2', m.X[bi]); xh.setAttribute('opacity', '.55'); }
+    tip.innerHTML = '<b>' + m.lab[bi] + '</b>' + m.cols.map(c => c.v[bi] == null ? '' : '<br><span style="color:' + c.mau + '">\u25CF</span> ' + c.ten + ': ' + (+c.v[bi]).toFixed(c.dp == null ? 2 : c.dp) + (c.suf || '')).join('');
+    tip.style.display = 'block';
+    let lx = ev.clientX + 14; if (lx + tip.offsetWidth > window.innerWidth) lx = ev.clientX - tip.offsetWidth - 14;
+    tip.style.left = lx + 'px'; tip.style.top = (ev.clientY - 10) + 'px';
+  });
+  sv.addEventListener('mouseleave', () => { tip.style.display = 'none'; if (xh) xh.setAttribute('opacity', '0'); });
+}
+function locKhungTP(ls, khung) {
+  if (!ls.ngay || ls.ngay.length < 2) return ls;
+  const thang = { '1M': 1, '3M': 3, '6M': 6, '1Y': 12 }[khung] || 12;
+  const cuoi = new Date(ls.ngay[ls.ngay.length - 1]);
+  const moc = new Date(cuoi); moc.setMonth(moc.getMonth() - thang);
+  let i0 = ls.ngay.findIndex(n => new Date(n) >= moc);
+  if (i0 <= 0) return ls;
+  return { ...ls, ngay: ls.ngay.slice(i0), ds: ls.ds.map(d => ({ ...d, v: d.v.slice(i0) })), my: (ls.my || []).slice(i0) };
+}
 function veLichSuTP(ls) {
   if (!ls.ngay || !ls.ngay.length) return '<div class="soon">Chưa đủ dữ liệu để vẽ chuỗi thời gian</div>';
   const W = 1200, H = 300, pad = {l: 56, r: 56, t: 18, b: 28};
@@ -2014,7 +2063,12 @@ function veLichSuTP(ls) {
       <text x="${pts.at(-1)[0] + 5}" y="${pts.at(-1)[1] + 4}" font-size="11" font-weight="700" fill="${mau}">${ten}</text>`; };
   const nhan = ls.ngay.map((k, i) => (i % Math.ceil(ls.ngay.length / 9)) ? '' :
     `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="${css('--mu')}">${k.slice(5).replace('-', '/')}</text>`).join('');
-  return `<svg width="100%" viewBox="0 0 ${W} ${H}">${luoi}
+  const _X = ls.ngay.map((_, i) => X(i));
+  const _cols = ls.ds.map((d3, i) => ({ ten: d3.ky_han, mau: MAU3[i % MAU3.length], v: d3.v, suf: '%', dp: 2 }));
+  if ((ls.my || []).some(x => x != null)) _cols.push({ ten: 'US 10Y', mau: css('--mu'), v: ls.my, suf: '%', dp: 2 });
+  const _tip = JSON.stringify({ W, X: _X, lab: ls.ngay, cols: _cols }).replace(/'/g, '&#39;');
+  return `<svg width="100%" viewBox="0 0 ${W} ${H}" data-tip='${_tip}'>${luoi}
+    <line class="xh" x1="0" x2="0" y1="${pad.t}" y2="${H - pad.b}" stroke="${css('--mu')}" stroke-dasharray="3 3" opacity="0"/>
     ${ls.ds.map((d3, i) => line(d3.v, MAU3[i % MAU3.length], 0, d3.ky_han)).join('')}
     ${line(ls.my || [], css('--mu'), 1, 'US 10Y')}${nhan}</svg>`;
 }

@@ -8,7 +8,9 @@ const BCN_DS = 'VCB,BID,CTG,TCB,MBB,VPB,ACB,HDB';
 
 function bcnEsc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function bcnDong(t) {
-  return bcnEsc(t).replace(/\[✎ ([^\]]*)\]/g, '<mark class="bcn-o">$1</mark>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  return bcnEsc(t).replace(/\[✎ ([^\]]*)\]/g, '<mark class="bcn-o">$1</mark>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 }
 function bcnHtml(md, bd) {
   bd = bd || {};
@@ -272,7 +274,7 @@ function bdSvg(s, tm) {
           c.gt.forEach((v, i) => {
             if (v == null || !(ghi || i === cuoi)) return;
             if (n <= 12) out.push(`<circle cx="${xc(i)}" cy="${sy(v, t)}" r="3" fill="${m}"/>`);
-            out.push(tx(xc(i) + (ghi ? 0 : 4), sy(v, t) + (ghi ? -7 : 4), bdSo(v, Math.abs(v) >= 100 ? 0 : 2), {anchor: ghi ? 'middle' : 'start', size: 10, fill: m, w: ghi ? 400 : 600}));
+            out.push(tx(xc(i) + (ghi ? 0 : (phai.length ? -4 : 4)), sy(v, t) + (ghi || phai.length ? -7 : 4), bdSo(v, Math.abs(v) >= 100 ? 0 : 2), {anchor: ghi ? 'middle' : phai.length ? 'end' : 'start', size: 10, fill: m, w: ghi ? 400 : 600}));
           });
         }
       });
