@@ -1,7 +1,7 @@
 /* ---------- Báo cáo: Mẫu 1–4 (hằng ngày/tuần), Mẫu 5 (phân tích ngân hàng theo flow 12 bước) ----------
    App tự điền số liệu; các ô [✎ …] là phần anh tự viết. Lưu trong vnbank.db, xuất Word/.md vào bao_cao\hang_ngay.
    Mẫu 5 lưu theo kỳ BCTC + mã (khóa 9T.26_RL_MBB hoặc 9T.26_RL_VCB-CTG-BID), không theo ngày giao dịch. */
-const BCN_MAU = [['3', 'Mẫu 3 · Ngày đầy đủ'], ['4', 'Mẫu 4 · Tuần'], ['1', 'Mẫu 1 · Nhanh cuối ngày'], ['2', 'Mẫu 2 · Tiêu chí ngân hàng'], ['5', 'Mẫu 5 · Phân tích ngân hàng (flow 12 bước)']];
+const BCN_MAU = [['6', 'Mẫu 6 · Bản tin ngày'], ['7', 'Mẫu 7 · Bản tin tuần'], ['3', 'Mẫu 3 · Ngày đầy đủ'], ['4', 'Mẫu 4 · Tuần'], ['1', 'Mẫu 1 · Nhanh cuối ngày'], ['2', 'Mẫu 2 · Tiêu chí ngân hàng'], ['5', 'Mẫu 5 · Phân tích ngân hàng (flow 12 bước)']];
 const BCN5_DS = 'VCB,CTG,BID,MBB,TCB';
 const bcn5Ten = k => { const [ky, bc, ma] = (k || '').split('_'); return `${ky} · ${bc === 'HN' ? 'hợp nhất' : 'riêng lẻ'} · ${(ma || '').replace(/-/g, ', ')}`; };
 const BCN_DS = 'VCB,BID,CTG,TCB,MBB,VPB,ACB,HDB';
@@ -12,15 +12,15 @@ function bcnDong(t) {
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 }
-function bcnHtml(md, bd) {
+function bcnHtmlCore(md, bd, tm) {
   bd = bd || {};
   const out = []; let bang = [];
   const xaBang = () => {
     if (!bang.length) return;
     const [dau, canh, ...than] = bang;
     const phai = (canh || []).map(c => c.trim().endsWith(':'));
-    out.push('<table class="bcn-tb"><tr>' + dau.map(c => `<th>${bcnDong(c.trim())}</th>`).join('') + '</tr>' +
-      than.map(r => '<tr>' + r.map((c, i) => `<td${phai[i] ? ' class=r' : ''}>${bcnDong(c.trim())}</td>`).join('') + '</tr>').join('') + '</table>');
+    out.push('<table class="bcn-tb"><tr>' + dau.map((c, i) => `<th${phai[i] ? ' class=r' : ''}>${bcnDong(c.trim())}</th>`).join('') + '</tr>' +
+      than.map(r => '<tr>' + r.map((c, i) => `<td class="${phai[i] ? 'r ' : ''}${bcnDau(c)}">${bcnDong(c.trim())}</td>`).join('') + '</tr>').join('') + '</table>');
     bang = [];
   };
   for (const d of md.split('\n')) {
@@ -29,7 +29,7 @@ function bcnHtml(md, bd) {
     xaBang();
     if (!t) continue;
     const mb = t.match(BD_DONG);
-    if (mb) { out.push(bd[mb[1]] ? `<div class="bcn-bd">${bdSvg(bd[mb[1]]).svg}</div>` : `<p class="mut bcn-bd0">📊 ${bcnEsc(t.replace(BD_DONG, '').trim())} – chưa có số liệu (bấm ⟳ Lấy lại số liệu)</p>`); continue; }
+    if (mb) { out.push(bd[mb[1]] ? `<div class="bcn-bd">${bdSvg(bd[mb[1]], tm).svg}</div>` : `<p class="mut bcn-bd0">📊 ${bcnEsc(t.replace(BD_DONG, '').trim())} – chưa có số liệu (bấm ⟳ Lấy lại số liệu)</p>`); continue; }
     if (t.startsWith('### ')) out.push(`<h3 class="bcn-h3">${bcnDong(t.slice(4))}</h3>`);
     else if (t.startsWith('## ')) out.push(`<h2>${bcnDong(t.slice(3))}</h2>`);
     else if (t.startsWith('# ')) out.push(`<h1>${bcnDong(t.slice(2))}</h1>`);
@@ -38,6 +38,59 @@ function bcnHtml(md, bd) {
     else out.push(`<p>${bcnDong(t)}</p>`);
   }
   xaBang(); return out.join('');
+}
+
+/* Dấu của một ô số: '+1,2%' → tăng, '-3 bp' → giảm (tô xanh / đỏ) */
+function bcnDau(c) { const t = (c || '').trim().replace(/\*/g, ''); return /^\+\d/.test(t) && !/^\+0(,0+)?( |%|$)/.test(t) ? 'tang' : /^[-−]\d/.test(t) ? 'giam' : ''; }
+
+/* Khối bố cục của bản tin (Mẫu 6, 7): :::dau, :::kpi, :::hop, :::cot/:::giua, :::chu_thich – xem vnbank/ban_tin.py */
+function bcnHtml(md, bd, tm) {
+  const L = md.split('\n');
+  if (!L.some(d => d.trim().startsWith(':::'))) return bcnHtmlCore(md, bd, tm);
+  const out = []; let buf = [], i = 0, banTin = false;
+  const xa = () => { if (buf.length) out.push(bcnHtmlCore(buf.join('\n'), bd, tm)); buf = []; };
+  const lay = dung => { const r = []; while (i < L.length && !dung.includes(L[i].trim())) r.push(L[i++]); return r; };
+  while (i < L.length) {
+    const t = L[i].trim();
+    if (!t.startsWith(':::')) { buf.push(L[i++]); continue; }
+    xa(); i++;
+    const [lenh, ...du] = t.slice(3).split(' '), arg = du.join(' ').trim();
+    if (lenh === 'dau') {
+      banTin = true; const [a, b, c] = arg.split('|').map(x => x.trim());
+      out.push(`<div class="bti-dau"><div><div class="bti-dau-t">${bcnDong(a || '')}</div><div class="bti-dau-p">${bcnDong(b || '')}</div></div><div class="bti-dau-r">${bcnDong(c || '')}</div></div>`);
+    } else if (lenh === 'kpi') {
+      const r = lay([':::']); i++;
+      out.push('<div class="bti-kpi">' + r.filter(x => x.trim()).map(x => { const [n, v, d, g] = x.split('|').map(y => (y || '').trim());
+        return `<div class="bti-o"><div class="bti-o-n">${bcnDong(n)}</div><div class="bti-o-v">${bcnDong(v)}</div><div class="bti-o-d ${bcnDau(d) || bcnDau(v)}">${bcnDong(d || '')}</div><div class="bti-o-g">${bcnDong(g || '')}</div></div>`; }).join('') + '</div>');
+    } else if (lenh === 'hop') {
+      const r = lay([':::']); i++;
+      out.push(`<div class="bti-hop">${arg ? `<div class="bti-hop-t">${bcnDong(arg)}</div>` : ''}${bcnHtmlCore(r.join('\n'), bd, tm)}</div>`);
+    } else if (lenh === 'cot') {
+      const a = lay([':::giua', ':::']); let b = [];
+      if (i < L.length && L[i].trim() === ':::giua') { i++; b = lay([':::']); }
+      i++;
+      const tc = Object.assign({}, tm || {}, {w: 480});         // biểu đồ trong cột: khung hẹp để chữ không bị thu nhỏ
+      out.push(`<div class="bti-cot"><div>${bcnHtmlCore(a.join('\n'), bd, tc)}</div><div>${bcnHtmlCore(b.join('\n'), bd, tc)}</div></div>`);
+    } else if (lenh === 'chu_thich') out.push(`<p class="bti-ct">${bcnDong(arg)}</p>`);
+  }
+  xa();
+  return banTin ? `<div class="btin">${out.join('')}</div>` : out.join('');
+}
+
+/* Xuất PDF: mở trang in khổ A4 (nền trắng, biểu đồ màu in) → hộp thoại In → "Lưu thành PDF" */
+const BD_IN = {chu: '#1f2937', phu: '#6b7280', luoi: '#e5e7eb', nen: 'none', mo: .75};
+function bcnIn(md, bd, ten) {
+  const css = [...document.styleSheets].map(ss => { try { return [...ss.cssRules].map(r => r.cssText).join('\n'); } catch (e) { return ''; } }).join('\n');
+  const w = window.open('', '_blank');
+  if (!w) { toast('Trình duyệt chặn cửa sổ in – cho phép pop-up rồi bấm lại'); return; }
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${bcnEsc(ten)}</title><style>${css}
+    html,body{background:#fff!important;color:#1f2937!important;height:auto!important;overflow:visible!important}
+    body{margin:0;font-family:"Segoe UI",Arial,sans-serif}.bcn-xem{max-height:none!important;overflow:visible!important;font-size:12.5px;padding:0}
+    @page{size:A4;margin:11mm 10mm}
+    .bti-cot,.bti-hop,.bti-kpi,.bcn-bd,table,.bti-dau{break-inside:avoid}h2{break-after:avoid}
+  </style></head><body><div class="bcn-xem in">${bcnHtml(md, bd, BD_IN)}</div>
+  <script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);
+  w.document.close();
 }
 
 async function baoCao() {
@@ -61,6 +114,7 @@ async function baoCao() {
      <button class="pill" id="bcnMoi" title="Điền lại số liệu mới nhất từ app (phần anh đã viết sẽ bị thay)">⟳ Lấy lại số liệu</button>
      <button class="pill" id="bcnO" title="Chọn ô [✎ …] tiếp theo để gõ đè (F2)">✎ Ô trống tiếp ▸</button>
      <button class="pill on" id="bcnLuu" title="Ctrl+S">💾 Lưu</button>
+     <button class="pill" id="bcnPdf" title="Mở trang in A4 – chọn &quot;Lưu thành PDF&quot; (Save as PDF)">Xuất PDF</button>
      <button class="pill" id="bcnDoc">Xuất Word</button>
      <button class="pill" id="bcnMd">Xuất .md</button>
      <button class="pill" id="bcnTm" title="Mở thư mục bao_cao\\hang_ngay">📁</button>
@@ -168,6 +222,7 @@ async function baoCao() {
   $('#bcnMoi').onclick = () => { if (daLuu && !confirm('Lấy lại số liệu sẽ thay toàn bộ nội dung đang soạn (bản đã lưu chỉ đổi khi anh bấm Lưu). Tiếp tục?')) return; doi = false; mo(true); };
   $('#bcnO').onclick = oTiep;
   $('#bcnLuu').onclick = luu;
+  $('#bcnPdf').onclick = () => bcnIn(soan.value, bd, (BCN_MAU.find(x => x[0] === mau) || ['', 'Báo cáo'])[1] + ' ' + ngay);
   $('#bcnDoc').onclick = () => xuat('doc');
   $('#bcnMd').onclick = () => xuat('md');
   $('#bcnTm').onclick = async () => { const r = await api('/api/bao_cao_ngay/mo_thu_muc', {method: 'POST'}); if (!r.ok) toast(r.loi || 'Không mở được thư mục'); };
@@ -202,8 +257,8 @@ function bdBuoc(min, max, n = 5) {
   return {min: a, max: z, ds, le: b < 1 ? Math.min(3, Math.ceil(-Math.log10(b))) : 0};
 }
 function bdSvg(s, tm) {
-  tm = tm || {chu: 'currentColor', phu: 'currentColor', luoi: 'rgba(128,128,128,.22)', nen: 'none', mo: .6};
-  const W = 720, esc = bcnEsc, ch = s.chuoi.filter(c => c.gt && c.gt.some(v => v != null));
+  tm = Object.assign({chu: 'currentColor', phu: 'currentColor', luoi: 'rgba(128,128,128,.22)', nen: 'none', mo: .6}, tm || {});
+  const W = (tm && tm.w) || 720, esc = bcnEsc, ch = s.chuoi.filter(c => c.gt && c.gt.some(v => v != null));
   const tx = (x, y, t, k = {}) => `<text x="${x}" y="${y}" fill="${k.fill || tm.chu}" font-size="${k.size || 11}" ${k.anchor ? `text-anchor="${k.anchor}"` : ''} ${k.w ? `font-weight="${k.w}"` : ''} ${k.op ? `opacity="${k.op}"` : ''}>${esc(String(t))}</text>`;
   const out = [];
   let T = 24;
@@ -301,7 +356,7 @@ function bdSvg(s, tm) {
 }
 /* Hình PNG nền trắng cho file Word: {id: {png (base64), w, h}} */
 async function bdAnh(md, bd) {
-  const out = {}, tm = {chu: '#1f2937', phu: '#6b7280', luoi: '#e5e7eb', nen: '#ffffff', mo: .75};
+  const out = {}, tm = {chu: '#1f2937', phu: '#6b7280', luoi: '#e5e7eb', nen: '#ffffff', mo: .75, w: md.includes(':::dau') ? 480 : 720};
   for (const d of md.split('\n')) {
     const m = d.trim().match(BD_DONG); if (!m || !bd[m[1]] || out[m[1]]) continue;
     const {w, h, svg} = bdSvg(bd[m[1]], tm);

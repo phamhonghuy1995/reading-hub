@@ -1091,7 +1091,7 @@ async function thongKe() {
   const muaVu = `<div class="card"><h3>Mùa vụ theo tháng · ${ten(ma)} (% thay đổi)</h3><div style="overflow:auto"><table style="font-size:13px"><tr><th>Năm</th>${TH.map(t => `<th class=r>${t}</th>`).join('')}<th class=r>Cả năm</th></tr>
    ${nam.map(y => `<tr><td><b>${y}</b></td>${r.mua_vu[y].map(v => `<td class=r style="${hm(v)}">${v == null ? '' : so(v, 1)}</td>`).join('')}<td class=r style="${hm(r.nam[y], 30)}"><b>${r.nam[y] == null ? '' : so(r.nam[y], 1)}</b></td></tr>`).join('')}
    <tr><td><b>TB</b></td>${r.tb_thang.map(v => `<td class=r style="${hm(v)}"><b>${v == null ? '' : so(v, 1)}</b></td>`).join('')}<td></td></tr><tr><td class=mut>% tháng tăng</td>${r.ty_le_tang.map(v => `<td class="r mut">${v == null ? '' : so(v, 0)}</td>`).join('')}<td></td></tr></table></div></div>`;
-  if (tab === 'ps') { N.innerHTML = `<div id="psthem"></div><div id="psbs"><div class="soon">Đang tính basis…</div></div>${muaVu}`; await tkPsThem($('#psthem'), ma); await tkBasis($('#psbs'), ma); return; }
+  if (tab === 'ps') { N.innerHTML = `<div id="psthem"></div><div id="psbs"><div class="soon">Đang tính basis…</div></div>${muaVu}`; const oiEl = document.createElement('div'); oiEl.id = 'psoi'; window._oiEl = oiEl; await tkPsThem($('#psthem'), ma); await tkBasis($('#psbs'), ma); if (!document.body.contains(oiEl)) $('#psbs').after(oiEl); try { await tkOI(oiEl); } catch (e) { oiEl.innerHTML = `<div class="soon">Không hiện được OI: ${e.message}</div>`; } return; }
   N.innerHTML = (coAH ? `<div class="card"><div style="display:flex;gap:8px;align-items:center"><h3 style="margin:0">Mã ảnh hưởng đến điểm ${ma}</h3><span id="ahk"></span><span class="mut" style="font-size:12px;margin-left:auto" id="ahtt"></span></div><div id="ah" style="margin-top:6px"></div></div>` : '') +
    (tab === 'cs' ? `<div class="card"><h3>Độ rộng thị trường <span class=mut style="font-weight:400;font-size:13px" id="drn"></span> <span style="font-weight:400;font-size:13px"><span style="color:var(--ac)">━ % mã trên MA50</span> · <span style="color:#e0962a">━ % trên MA200</span></span></h3><div id="dr" style="height:220px"></div></div>` : '') +
    `<div class="grid k8" style="padding:0">${Object.entries(r.tk).map(([k, v]) => `<div class="card kpi"><div class="l">${k}</div><div class="v" style="font-size:18px">${so(v, k === 'Số phiên' ? 0 : 2)}</div></div>`).join('')}</div>
@@ -1180,6 +1180,50 @@ async function tkKhopLenh(ro) {
   taiBang();
 }
 
+
+/* ---------- Phái sinh: hợp đồng mở (OI) – HNX, đọc du_lieu/oi_phai_sinh_hnx.csv ---------- */
+async function tkOI(box) {
+  const r = await api('/api/oi_ps?sp=VN30');
+  const tt = r.trang_thai || {}, nVN = s => s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4);
+  const dau = (x, d = 0) => x == null ? '–' : `<span class="${x > 0 ? 'up' : x < 0 ? 'dn' : ''}">${x > 0 ? '+' : ''}${so(x, d)}</span>`;
+  const head = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">Hợp đồng mở (OI) VN30F – HNX</h3>
+    <span class="mut" style="font-size:12px">${r.ngay ? 'phiên ' + nVN(r.ngay) + (r.truoc ? ' · so với ' + nVN(r.truoc) : '') : ''}</span>
+    <span class="mut" style="font-size:12px;margin-left:auto" id="oitt">${tt.thong_bao ? tt.thong_bao + (tt.luc ? ' · ' + tt.luc : '') : ''}</span>
+    <button class="nut" id="oitai" style="width:auto;padding:4px 10px">⟳ Tải từ HNX</button></div>`;
+  if (r.loi) { box.innerHTML = `<div class="card">${head}<div class="soon">${r.loi}</div></div>`; }
+  else {
+    const L = r.lich_su, cuoi = L[L.length - 1];
+    let ky = nho('oi_ky') || '6M';
+    const pill = (k, l) => `<button class="pill ${k === ky ? 'on' : ''}" data-oiky="${k}" style="padding:3px 9px;font-size:12px">${l}</button>`;
+    box.innerHTML = `<div class="card">${head}
+      <div class="grid k8" style="padding:8px 0 0"><div class="card kpi"><div class="l">Tổng OI VN30F</div><div class="v">${so(cuoi.oi, 0)}</div></div>
+        <div class="card kpi"><div class="l">± OI so phiên trước</div><div class="v">${dau(cuoi.d_oi)}</div><div class="mut" style="font-size:12px">${cuoi.d_oi_pct == null ? '' : (cuoi.d_oi_pct > 0 ? '+' : '') + so(cuoi.d_oi_pct, 2) + '%'}</div></div>
+        <div class="card kpi"><div class="l">Giá đóng F1M (${cuoi.hd})</div><div class="v">${so(cuoi.dong, 1)}</div><div class="mut" style="font-size:12px">${cuoi.pct == null ? '' : (cuoi.pct > 0 ? '+' : '') + so(cuoi.pct, 2) + '%'}</div></div>
+        <div class="card kpi"><div class="l">KL toàn thị trường</div><div class="v">${so(cuoi.kl, 0)}</div></div>
+        <div class="card kpi"><div class="l">Diễn giải giá – OI</div><div class="v" style="font-size:16px">${cuoi.dien_giai || '–'}</div></div></div>
+      <table style="font-size:13px;margin-top:8px"><tr><th></th><th>Hợp đồng</th><th class=r>Đóng cửa</th><th class=r>±</th><th class=r>Giá TT</th><th class=r>KL</th><th class=r>GT (tỷ)</th><th class=r>OI</th><th class=r>± OI</th><th class=r>KL/OI</th></tr>
+       ${r.bang.map(x => `<tr><td class=mut>${x.nhan}</td><td><b>${x.ma}</b></td><td class=r>${so(x.dong, 1)}</td><td class=r>${dau(x.thay_doi, 1)}</td><td class=r>${so(x.gia_tt, 1)}</td><td class=r>${so(x.kl, 0)}</td><td class=r>${so((x.gt || 0) / 1e9, 1)}</td><td class=r><b>${so(x.oi, 0)}</b></td><td class=r>${dau(x.d_oi)}</td><td class=r>${x.kl_oi == null ? '–' : so(x.kl_oi, 2)}</td></tr>`).join('')}</table></div>
+     <div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">Tổng OI và giá hợp đồng gần nhất</h3>
+       <span class="mut" style="font-size:12px"><span style="color:${css('--ac')}">▮ tổng OI (trục phải)</span> · <span style="color:#e0962a">━ giá đóng F1M (trục trái)</span></span>
+       <span style="margin-left:auto" id="oiky">${[['3M', '3 tháng'], ['6M', '6 tháng'], ['1Y', '1 năm'], ['ALL', 'Tất cả']].map(([k, l]) => pill(k, l)).join(' ')}</span></div>
+       <div id="oicg" style="height:300px;margin-top:6px"></div></div>
+     <div class="card"><h3>OI theo phiên <span class="mut" style="font-weight:400;font-size:12px">(20 phiên gần nhất · nền xám = đáo hạn / chuyển kỳ)</span></h3><div style="overflow:auto">
+       <table style="font-size:13px"><tr><th>Ngày</th><th>HĐ gần</th><th class=r>Đóng</th><th class=r>%</th><th class=r>KL</th><th class=r>GT (tỷ)</th><th class=r>Tổng OI</th><th class=r>± OI</th><th class=r>± OI %</th><th class=r>OI HĐ gần</th><th>Diễn giải</th></tr>
+       ${L.slice(-20).reverse().map(x => `<tr style="${x.dao_han || x.dien_giai === 'Đáo hạn / chuyển kỳ' ? 'background:var(--grid)' : ''}"><td>${nVN(x.ngay)}</td><td>${x.hd}</td><td class=r>${so(x.dong, 1)}</td><td class=r>${x.pct == null ? '–' : dau(x.pct, 2)}</td><td class=r>${so(x.kl, 0)}</td><td class=r>${so(x.gt, 0)}</td><td class=r><b>${so(x.oi, 0)}</b></td><td class=r>${dau(x.d_oi)}</td><td class=r>${x.d_oi_pct == null ? '–' : dau(x.d_oi_pct, 2)}</td><td class=r>${so(x.oi_gan, 0)}</td><td>${x.dien_giai || ''}</td></tr>`).join('')}</table></div></div>`;
+    const c = moChart($('#oicg'), {leftPriceScale: {visible: true, borderColor: css('--bd')}, timeScale: {timeVisible: false}});
+    const sO = c.addHistogramSeries({color: css('--ac'), priceLineVisible: false, priceFormat: {type: 'volume'}});
+    const sG = c.addLineSeries({color: '#e0962a', lineWidth: 2, priceScaleId: 'left', priceLineVisible: false});
+    const ve = () => { nho('oi_ky', ky); box.querySelectorAll('[data-oiky]').forEach(b => b.classList.toggle('on', b.dataset.oiky === ky));
+      const n = {'3M': 63, '6M': 126, '1Y': 250}[ky], d = n ? L.slice(-n) : L;
+      sO.setData(d.map(x => ({time: x.ngay, value: x.oi, color: x.dao_han ? css('--mu') : css('--ac')})));
+      sG.setData(d.filter(x => x.dong != null).map(x => ({time: x.ngay, value: x.dong}))); c.timeScale().fitContent(); };
+    $('#oiky').onclick = e => { const b = e.target.closest('[data-oiky]'); if (b) { ky = b.dataset.oiky; ve(); } };
+    ve();
+  }
+  $('#oitai').onclick = async () => { const t = await post('/api/oi_ps/tai', {}); toast(t.tin);
+    const cho = setInterval(async () => { const x = await api('/api/oi_ps?sp=VN30'), s = x.trang_thai || {}; if ($('#oitt')) $('#oitt').textContent = s.thong_bao || '';
+      if (!s.chay) { clearInterval(cho); toast(s.thong_bao || 'Xong'); if (document.body.contains(box)) tkOI(box); } }, 2000); };
+}
 
 /* ---------- Phái sinh: giá hợp đồng so với VN30, tín hiệu kỹ thuật, khớp lệnh ---------- */
 async function tkPsThem(box, hd) {
@@ -1326,6 +1370,7 @@ async function tkBasis(box = $('#tkm'), hdCo = null) {
      <span style="font-size:13px"><span style="color:var(--ac)">━ Basis</span> · <span style="color:#e0962a">━ TB 20 phiên</span> · <span style="color:rgba(0,64,192,.55)">┄ ±1 độ lệch chuẩn</span></span>
      <span style="margin-left:auto">${KY.map(([n, l]) => `<button class="pill ${n === ky ? 'on' : ''}" data-ky="${n}" style="padding:3px 8px;font-size:12px">${l}</button>`).join(' ')}</span></div>
      <div id="bsc" style="height:260px;margin-top:6px"></div></div>
+   <div class="oi-cho"></div>
    <div class="grid c2" style="padding:0">
      <div class="card"><h3>Phân phối basis <span class=mut style="font-weight:400;font-size:12px">250 phiên · vạch xanh = hiện tại</span></h3>
        <svg width="100%" viewBox="0 0 ${W} 170">${r.hist.n.map((n, i) => `<rect x="${i * W / 16 + 2}" y="${140 - n / mxH * 120}" width="${W / 16 - 4}" height="${n / mxH * 120}" fill="${css('--mu')}" opacity=".55"/>`).join('')}
@@ -1351,6 +1396,7 @@ async function tkBasis(box = $('#tkm'), hdCo = null) {
   box.querySelectorAll('[data-ky]').forEach(b => b.onclick = e => { e.stopPropagation(); nho('bs_ky', b.dataset.ky); lai(); });
   box.querySelectorAll('[data-np]').forEach(b => b.onclick = e => { e.stopPropagation(); nho('bs_np', b.dataset.np); lai(); });
   const _truoc = charts.length;
+  { const oc = box.querySelector('.oi-cho'); if (oc && box.id === 'psbs' && window._oiEl) oc.appendChild(window._oiEl); }   // khối OI nằm ngay dưới biểu đồ basis theo ngày
   const c = moChart($('#bsc'), {timeScale: {timeVisible: false}});
   for (const k of [1, -1]) c.addLineSeries({color: 'rgba(0,64,192,.35)', lineWidth: 1, lineStyle: 2, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false})
     .setData(d.map(x => ({time: x.time, value: x.tb20 + k * x.sd20})));
