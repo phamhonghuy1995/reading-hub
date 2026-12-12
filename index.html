@@ -651,7 +651,7 @@ function renderDash(){
  $('stats').innerHTML=`
  <div class="card st"><div class="ic mk"><svg viewBox="0 0 24 24" class="i"><path d="M4 20V14M9 20V10M14 20v-6M19 20V7"/><path d="M4 9l5-4 5 3 6-5"/></svg></div><div><small>VNINDEX<span class="hm">${vx?' · phiên '+dm(vx.ngay):''}</span></small><b>${vx?nf(vx.gia):'—'}</b>${vx?chg(vx.gia,vx.truoc,'em'):'<em>Đang tải…</em>'}</div><svg class="mini" id="m1"></svg></div>
  <div class="card st"><div class="ic"><svg viewBox="0 0 24 24" class="i"><path d="M3 9l9-5 9 5M4 9h16M6 9v8M10 9v8M14 9v8M18 9v8M3 20h18"/></svg></div><div><small>Nhóm ngân hàng</small><b>${MK?(MK.nh_tb>=0?'+':'')+nf(MK.nh_tb)+'<span>%</span>':'—'}</b><em>${MK?`<span class="up">${MK.nh_ud[0]} tăng</span> · <span class="dn">${MK.nh_ud[1]} giảm</span> / ${MK.nh.length} mã`:''}</em></div><svg class="mini" id="m2"></svg></div>
- <div class="card st"><div class="ic star" style="background:#e8f0ff;color:#2457d6"><svg viewBox="0 0 24 24" class="i"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></div><div><small>Khối ngoại nhóm NH</small><b class="${nn&&nn.rong>=0?'up':'dn'}" style="font-weight:700">${nn?(nn.rong>=0?'+':'')+nf(nn.rong/1e9,1)+' <span>tỷ</span>':'—'}</b><em>${nn?(nn.rong>=0?'Mua ròng':'Bán ròng')+' · '+nn.so_ma+' mã có số liệu':''}</em></div></div>
+ <div class="card st"><div class="ic star" style="background:#e8f0ff;color:#2457d6"><svg viewBox="0 0 24 24" class="i"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></div><div><small>Khối ngoại nhóm NH${nn&&nn.ngay?' · '+dm(nn.ngay):''}</small><b class="${nn&&nn.rong>=0?'up':'dn'}" style="font-weight:700">${nn?(nn.rong>=0?'+':'')+nf(nn.rong/1e9,1)+' <span>tỷ</span>':'—'}</b><em>${nn?(nn.rong>=0?'Mua ròng':'Bán ròng')+' · '+nn.so_ma+' mã có số liệu':''}</em></div></div>
  <div class="card st"><div class="ic" style="background:#fff1d6;color:#d98b06"><svg viewBox="0 0 24 24" class="i"><path d="M4 18h16M6 18V9M10 18V6M14 18v-8M18 18v-4"/></svg></div><div><small>Độ rộng HOSE</small><b>${dr?`<span class="up" style="font-size:inherit">${dr.tang}</span> / <span class="dn" style="font-size:inherit">${dr.giam}</span>`:'—'}</b><em>${dr?'tăng / giảm · '+dr.dung+' đứng giá':''}</em></div>${dr?`<div class="brd"><i style="flex:${dr.tang};background:var(--ok)"></i><i style="flex:${dr.dung};background:#f2b02e"></i><i style="flex:${dr.giam};background:var(--dn)"></i></div>`:''}</div>`;
  requestAnimationFrame(()=>{
   if(vx){const s=vx.k['1M'].map(x=>x[1]);lineSvg($('m1'),s,{color:s[s.length-1]>=s[0]?'var(--ok)':'var(--dn)'})}
@@ -698,7 +698,7 @@ $('tf').onclick=e=>{const b=e.target.closest('[data-tf]');if(b){tfS=b.dataset.tf
 function renderBanks(){if(!MK)return;const pct=r=>(r.gia/r.truoc-1)*100;
  const key={ma:r=>r.ma,gia:r=>r.gia,pct,nn:r=>r.nn??-1e18,von_hoa:r=>r.von_hoa}[bkS];
  const L=[...MK.nh].sort((a,b)=>{const x=key(a),y=key(b);return (x>y?1:x<y?-1:0)*bkD});
- $('bkd').textContent='Phiên '+dm(MK.ngay)+' · theo '+({von_hoa:'vốn hóa',ma:'mã',gia:'giá',pct:'% thay đổi',nn:'NN ròng'}[bkS]);
+ $('bkd').textContent='Phiên '+dm(MK.ngay)+(MK.nh_nn.ngay&&MK.nh_nn.ngay!==MK.ngay?' · NN phiên '+dm(MK.nh_nn.ngay):'')+' · theo '+({von_hoa:'vốn hóa',ma:'mã',gia:'giá',pct:'% thay đổi',nn:'NN ròng'}[bkS]);
  $$('.bkt th').forEach(t=>t.classList.toggle('on',t.dataset.s===bkS));
  $('bkb').innerHTML=L.map(r=>{const p=pct(r);return `<tr data-ma="${r.ma}" class="${r.ma===mkS?'on':''}"><td><b>${r.ma}</b><small>${r.san==='HOSE'?'':r.san}</small></td><td>${nf(r.gia*1000,0)}</td><td class="${p>0?'up':p<0?'dn':''}">${p>0?'+':''}${nf(p)}%</td><td class="${r.nn>0?'up':r.nn<0?'dn':''}">${r.nn==null?'—':(r.nn>0?'+':'')+nf(r.nn/1e9,1)}</td></tr>`}).join('')}
 $('bkb').onclick=e=>{const t=e.target.closest('tr');if(!t)return;mkS=t.dataset.ma;renderMkt()};
@@ -706,7 +706,7 @@ document.querySelector('.bkt thead').onclick=e=>{const t=e.target.closest('th');
 function renderNN(){if(!MK)return;const L=MK.nh.filter(r=>r.nn!=null);const buy=[...L].sort((a,b)=>b.nn-a.nn).filter(r=>r.nn>0).slice(0,5),sell=[...L].sort((a,b)=>a.nn-b.nn).filter(r=>r.nn<0).slice(0,5);
  const mx=Math.max(1,...L.map(r=>Math.abs(r.nn)));
  const row=(r,c)=>`<div class="nnr"><b>${r.ma}</b><i style="width:${Math.max(4,Math.abs(r.nn)/mx*100)}%;background:${c}"></i><span class="${r.nn>=0?'up':'dn'}">${(r.nn>=0?'+':'')+nf(r.nn/1e9,1)} tỷ</span></div>`;
- $('nnd').textContent='Phiên '+dm(MK.ngay);
+ $('nnd').textContent='Phiên '+dm(MK.nh_nn.ngay||MK.ngay);
  $('nnb').innerHTML=`<div><h3>Mua ròng nhiều nhất</h3>${buy.map(r=>row(r,'var(--ok)')).join('')||'<p class="mut">Không có mã mua ròng.</p>'}</div><div><h3>Bán ròng nhiều nhất</h3>${sell.map(r=>row(r,'var(--dn)')).join('')||'<p class="mut">Không có mã bán ròng.</p>'}</div>
   <div class="nnt">Tổng nhóm ngân hàng: <b class="${MK.nh_nn.rong>=0?'up':'dn'}">${(MK.nh_nn.rong>=0?'+':'')+nf(MK.nh_nn.rong/1e9,1)} tỷ</b> · số liệu có cho ${MK.nh_nn.so_ma}/${MK.nh.length} mã</div>`}
 function renderRep(){if(!MK)return;const kn=k=>k?`<span class="kn ${/BÁN|GIẢM/i.test(k)?'b':/MUA|TĂNG|KHẢ QUAN/i.test(k)?'':'n'}">${esc(k)}</span>`:'';
