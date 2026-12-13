@@ -1,7 +1,10 @@
 /* ---------- Báo cáo: Mẫu 1–4 (hằng ngày/tuần), Mẫu 5 (phân tích ngân hàng theo flow 12 bước) ----------
    App tự điền số liệu; các ô [✎ …] là phần anh tự viết. Lưu trong vnbank.db, xuất Word/.md vào bao_cao\hang_ngay.
    Mẫu 5 lưu theo kỳ BCTC + mã (khóa 9T.26_RL_MBB hoặc 9T.26_RL_VCB-CTG-BID), không theo ngày giao dịch. */
-const BCN_MAU = [['6', 'Mẫu 6 · Bản tin ngày'], ['7', 'Mẫu 7 · Bản tin tuần'], ['3', 'Mẫu 3 · Ngày đầy đủ'], ['4', 'Mẫu 4 · Tuần'], ['1', 'Mẫu 1 · Nhanh cuối ngày'], ['2', 'Mẫu 2 · Tiêu chí ngân hàng'], ['5', 'Mẫu 5 · Phân tích ngân hàng (flow 12 bước)']];
+const BCN_MAU = [['6', 'Mẫu 6 · Bản tin ngày'], ['7', 'Mẫu 7 · Bản tin tuần'], ['3', 'Mẫu 3 · Ngày đầy đủ'], ['4', 'Mẫu 4 · Tuần'], ['1', 'Mẫu 1 · Nhanh cuối ngày'], ['2', 'Mẫu 2 · Tiêu chí ngân hàng'], ['5', 'Mẫu 5 · Phân tích ngân hàng (flow 12 bước)'], ['8', 'Mẫu 8 · Phân tích chứng quyền'], ['9', 'Mẫu 9 · Phái sinh VN30F']];
+let BCN_LOC = null;              // tab "Nghiên cứu CW & Phái sinh" chỉ hiện Mẫu 8, 9
+const BCN8_DS = 'TCB,MBB,VPB';
+const bcnDsMau = m => m === '8' ? (nho('bcn8_ds') || BCN8_DS) : (nho('bcn_ds') || BCN_DS);
 const BCN5_DS = 'VCB,CTG,BID,MBB,TCB';
 const bcn5Ten = k => { const [ky, bc, ma] = (k || '').split('_'); return `${ky} · ${bc === 'HN' ? 'hợp nhất' : 'riêng lẻ'} · ${(ma || '').replace(/-/g, ', ')}`; };
 const BCN_DS = 'VCB,BID,CTG,TCB,MBB,VPB,ACB,HDB';
@@ -93,16 +96,18 @@ function bcnIn(md, bd, ten) {
   w.document.close();
 }
 
-async function baoCao() {
-  let mau = nho('bcn_mau') || '3', ngay = '', daLuu = false, doi = false, bd = {};
+async function baoCaoNgay() {
+  const DSM = BCN_LOC ? BCN_MAU.filter(x => BCN_LOC.includes(x[0])) : BCN_MAU.filter(x => x[0] !== '9'), KM = BCN_LOC ? 'bcn_mau_cw' : 'bcn_mau';
+  let mau = nho(KM) || DSM[0][0], ngay = '', daLuu = false, doi = false, bd = {};
+  if (!DSM.some(x => x[0] === mau)) mau = DSM[0][0];
   let bc5 = nho('bcn5_bc') || 'RL', nhieu5 = nho('bcn5_nhieu') === '1', meta5 = null, ky5 = '', ma5 = nho('bcn5_ma') || 'MBB';
   M.innerHTML = `<div class="bcn">
    <aside class="card bcn-ds"><h3>Đã lưu</h3><div id="bcnDs" class="mut">…</div></aside>
    <section class="bcn-chinh">
     <div class="card bcn-bar">
-     <span id="bcnMau">${BCN_MAU.map(([k, t]) => `<button class="pill ${k === mau ? 'on' : ''}" data-mau="${k}">${t}</button>`).join(' ')}</span>
+     <span id="bcnMau">${DSM.map(([k, t]) => `<button class="pill ${k === mau ? 'on' : ''}" data-mau="${k}">${t}</button>`).join(' ')}</span>
      <label class="mut" id="bcnNgayW">Ngày <input type="date" id="bcnNgay" class="pill"></label>
-     <label class="mut" id="bcnDmW">Danh mục <input id="bcnDm" class="pill" style="width:190px" title="Mã ngân hàng cho Mẫu 2, cách nhau bằng dấu phẩy" value="${nho('bcn_ds') || BCN_DS}"></label>
+     <label class="mut" id="bcnDmW">Danh mục <input id="bcnDm" class="pill" style="width:190px" title="Mã ngân hàng cho Mẫu 2, cách nhau bằng dấu phẩy" value="${bcnDsMau(mau)}"></label>
      <span id="bcn5" class="bcn5" style="display:none">
       <span class="bcn5-nhom"><button class="pill" data-nh5="0" title="Phân tích 1 ngân hàng, so với kỳ trước, cùng kỳ, đầu năm và xếp hạng trong nhóm">1 mã</button><button class="pill" data-nh5="1" title="So sánh ngang nhiều ngân hàng">Nhiều mã</button></span>
       <select class="pill" id="bcn5Ma" title="Ngân hàng"></select>
@@ -136,7 +141,7 @@ async function baoCao() {
   };
   const veXem = () => { xem.innerHTML = bcnHtml(soan.value, bd); trangThai(); };
   const veDs = async () => {
-    const ds = await api('/api/bao_cao_ngay/ds');
+    const ds = (await api('/api/bao_cao_ngay/ds')).filter(x => DSM.some(m => m[0] === x.mau));
     const dong = x => `<div class="bcn-muc ${x.ngay === ngay && x.mau === mau ? 'on' : ''}" data-ngay="${x.ngay}" data-m="${x.mau}">
         <b>${x.mau === '5' ? bcn5Ten(x.ngay) : x.ngay.split('-').reverse().join('/')}</b>${x.mau === '5' ? '' : ' · Mẫu ' + x.mau}<br><small class=mut>sửa ${x.sua_luc}${x.con_trong ? ` · còn ${x.con_trong} ô` : ' · xong'}</small></div>`;
     const p5 = ds.filter(x => x.mau === '5'), ngayDs = ds.filter(x => x.mau !== '5');
@@ -147,11 +152,11 @@ async function baoCao() {
   };
   const mo = async (moi = false) => {
     if (doi && !confirm('Báo cáo đang có thay đổi chưa lưu. Bỏ thay đổi?')) return;
-    $('#bcnDmW').style.display = (mau === '1' || mau === '5') ? 'none' : '';
+    $('#bcnDmW').style.display = (mau === '1' || mau === '5' || mau === '9') ? 'none' : '';
     $('#bcnNgayW').style.display = mau === '5' ? 'none' : '';
     $('#bcn5').style.display = mau === '5' ? '' : 'none';
     $('#bcnTt').textContent = 'Đang lấy số liệu…';
-    const dm = $('#bcnDm').value.trim(); nho('bcn_ds', dm); nho('bcn_mau', mau);
+    const dm = $('#bcnDm').value.trim(); if (mau !== '9') nho(mau === '8' ? 'bcn8_ds' : 'bcn_ds', dm); nho(KM, mau);
     let url;
     if (mau === '5') {
       if (!meta5 || meta5.bc !== bc5) await nap5();
@@ -216,7 +221,7 @@ async function baoCao() {
   };
   $('#bcnMau').onclick = e => { const b = e.target.closest('[data-mau]'); if (!b || b.dataset.mau === mau) return;
     if (doi && !confirm('Báo cáo đang có thay đổi chưa lưu. Bỏ thay đổi?')) return; doi = false;
-    mau = b.dataset.mau; document.querySelectorAll('#bcnMau .pill').forEach(x => x.classList.toggle('on', x === b)); mo(); };
+    mau = b.dataset.mau; $('#bcnDm').value = bcnDsMau(mau); document.querySelectorAll('#bcnMau .pill').forEach(x => x.classList.toggle('on', x === b)); mo(); };
   $('#bcnNgay').onchange = () => mo();
   $('#bcnDm').onchange = () => { if (!daLuu) { doi = false; mo(true); } else toast('Bấm “Lấy lại số liệu” để áp dụng danh mục mới'); };
   $('#bcnMoi').onclick = () => { if (daLuu && !confirm('Lấy lại số liệu sẽ thay toàn bộ nội dung đang soạn (bản đã lưu chỉ đổi khi anh bấm Lưu). Tiếp tục?')) return; doi = false; mo(true); };
@@ -235,13 +240,13 @@ async function baoCao() {
       const [k, b, m] = d.dataset.ngay.split('_'); ky5 = k; if (b !== bc5) { bc5 = b; meta5 = null; }
       nhieu5 = (m || '').includes('-'); if (nhieu5) $('#bcn5Ds').value = m.replace(/-/g, ','); else ma5 = m;
       if (meta5) { $('#bcn5Ky').value = ky5; $('#bcn5Ma').value = ma5; } ve5();
-    } else $('#bcnNgay').value = d.dataset.ngay;
+    } else { $('#bcnNgay').value = d.dataset.ngay; $('#bcnDm').value = bcnDsMau(mau); }
     document.querySelectorAll('#bcnMau .pill').forEach(x => x.classList.toggle('on', x.dataset.mau === mau)); mo(); };
   window.onbeforeunload = () => (location.hash.startsWith('#bao-cao') && doi) ? 'Chưa lưu' : undefined;
   await mo();
 }
 
-/* ---------- Biểu đồ minh họa (Mẫu 3, 4, 5) ----------
+/* ---------- Biểu đồ minh họa (Mẫu 3, 4, 5, 8, 9) ----------
    Trong bài, dòng "📊 [bd:id] Tiêu đề" được thay bằng hình; số liệu biểu đồ do server trả kèm (r.bieu_do).
    Vẽ bằng SVG tự viết: xem trước dùng màu theo giao diện, xuất Word dùng nền trắng. */
 const BD_MAU = ['#2563eb', '#f59e0b', '#10b981', '#a855f7', '#ef4444', '#0891b2', '#84cc16', '#64748b'];
@@ -367,4 +372,27 @@ async function bdAnh(md, bd) {
     out[m[1]] = {png: cv.toDataURL('image/png').split(',')[1], w, h};
   }
   return out;
+}
+
+
+// ===== Mục Báo cáo: 2 tab — Báo cáo ngày (cũ) | Nghiên cứu về ngành (mới, 12/12/2026) =====
+const BC_TAB = [['ngay', 'Báo cáo ngày'], ['nganh', 'Nghiên cứu về ngành'], ['cwps', 'Nghiên cứu CW & Phái sinh']];
+function bcTabBar(tab) {
+  return `<div class="tabs bc-tabs" style="padding:0 0 8px;display:flex;gap:6px">${BC_TAB.map(([k, t]) => `<button class="pill ${k === tab ? 'on' : ''}" data-bctab="${k}">${t}</button>`).join('')}</div>`;
+}
+function bcGanTab() {
+  M.querySelectorAll('[data-bctab]').forEach(b => b.onclick = () => { nho('bc_tab', b.dataset.bctab); baoCao(); });
+}
+async function baoCao() {
+  const tab = nho('bc_tab') || 'ngay';
+  if (tab === 'nganh') {
+    M.innerHTML = bcTabBar(tab) + `<iframe id="bcNganh" src="static/nganh/nganh.html?v=20261212" title="Nghiên cứu về ngành"
+      style="width:100%;height:calc(100vh - 120px);border:1px solid var(--line,#ddd);border-radius:10px;background:transparent"></iframe>`;
+    bcGanTab();
+    return;
+  }
+  BCN_LOC = tab === 'cwps' ? ['8', '9'] : null;
+  await baoCaoNgay();
+  M.insertAdjacentHTML('afterbegin', bcTabBar(tab));
+  bcGanTab();
 }

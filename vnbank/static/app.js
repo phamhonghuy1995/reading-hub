@@ -1,7 +1,7 @@
 const $ = s => document.querySelector(s), M = $('#main');
-const TRANG = [['tong-quan','Tổng quan'],['bieu-do','Biểu đồ'],['bo-loc','Bộ lọc'],['backtest','Backtest'],['thong-ke','Thống kê'],['ngan-hang','Ngân hàng'],['demo','Demo trade'],['trai-phieu','Trái phiếu'],['tien-te','Tiền tệ'],['bao-cao','Báo cáo'],['bc-phan-tich','BC phân tích']];
+const TRANG = [['tong-quan','Tổng quan'],['bieu-do','Biểu đồ'],['bo-loc','Bộ lọc'],['backtest','Backtest'],['thong-ke','Thống kê'],['ngan-hang','Ngân hàng'],['demo','Demo trade'],['trai-phieu','Trái phiếu'],['tien-te','Tiền tệ'],['bao-cao','Báo cáo'],['bc-phan-tich','BC phân tích'],['nhap-lieu','Nhập liệu']];
 const NHOM = {ngan_hang:'Ngân hàng',vn30:'VN30',theo_doi:'Theo dõi',chi_so:'Chỉ số',phai_sinh:'Phái sinh',fx:'FX',hang_hoa:'Hàng hóa'};
-const TEN = {'GC=F':'Vàng','SI=F':'Bạc','CL=F':'Dầu WTI','BZ=F':'Dầu Brent','NG=F':'Khí tự nhiên','HG=F':'Đồng','ZS=F':'Đậu tương','ZC=F':'Ngô','DX-Y.NYB':'DXY','USDVND=X':'USD/VND','EURUSD=X':'EUR/USD','USDJPY=X':'USD/JPY','GBPUSD=X':'GBP/USD','AUDUSD=X':'AUD/USD','USDCNY=X':'USD/CNY'};
+const TEN = {'GC=F':'Vàng','SI=F':'Bạc','CL=F':'Dầu WTI','BZ=F':'Dầu Brent','NG=F':'Khí tự nhiên','HG=F':'Đồng','ZS=F':'Đậu tương','ZC=F':'Ngô','DX-Y.NYB':'DXY','USDVND=X':'USD/VND','EURUSD=X':'EUR/USD','USDJPY=X':'USD/JPY','GBPUSD=X':'GBP/USD','AUDUSD=X':'AUD/USD','USDCNY=X':'USD/CNY','PL=F':'Bạch kim','PA=F':'Palladium','ALI=F':'Nhôm','TIO=F':'Quặng sắt','HRC=F':'Thép HRC','ZW=F':'Lúa mì','ZR=F':'Gạo thô','KC=F':'Cà phê Arabica','SB=F':'Đường','CT=F':'Bông','^IRX':'UST 13 tuần','^FVX':'UST 5 năm','^TNX':'UST 10 năm','^TYX':'UST 30 năm'};
 const ten = m => TEN[m] || m;
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const api = async (u, o) => (await fetch(u, o)).json();
@@ -119,7 +119,7 @@ async function tongQuan() {
       $('#cwcs').value = loc; $('#cwcs').onchange = e => { loc = e.target.value; nho('cw_loc', loc); ve(); }; ve();
     } else {
       const tg = await api('/api/ty_gia'); const bang = (ds, nh) => `<h3 style="margin:8px 0 4px">${nh}</h3><table><tr><th>Mã</th><th class=r>Giá</th><th class=r>%</th><th>20 phiên</th></tr>${ds.map(x => `<tr class="hov" data-ma="${x.ma}"><td><b>${ten(x.ma)}</b> <span class=mut style="font-size:12px">${x.ma}</span></td><td class=r>${so(x.gia, x.gia > 100 ? 2 : 4)}</td><td class=r>${pct(x.pct)}</td><td>${spark(x.spark)}</td></tr>`).join('')}</table>`;
-      T.innerHTML = bang(d.hang_hoa || [], 'Hàng hóa (yfinance)') + bang(d.fx || [], 'Ngoại hối (yfinance)') +
+      T.innerHTML = bang(d.hang_hoa || [], 'Hàng hóa (yfinance)') + bang(d.fx || [], 'Ngoại hối (yfinance)') + bang(d.tp_my || [], 'Lợi suất TPCP Mỹ, % (yfinance)') +
         `<h3 style="margin:10px 0 4px">Tỷ giá Vietcombank ${tg[0] ? `<span class="mut" style="font-weight:400;font-size:12px">${tg[0].ngay}</span>` : ''}</h3><table><tr><th>Mã</th><th class=r>Mua</th><th class=r>Chuyển khoản</th><th class=r>Bán</th></tr>${tg.filter(x => ['USD', 'EUR', 'JPY', 'CNY', 'GBP', 'AUD', 'SGD', 'KRW'].includes(x.ma)).map(x => `<tr><td><b>${x.ma}</b></td><td class=r>${so(x.mua, 0)}</td><td class=r>${so(x.chuyen_khoan, 0)}</td><td class=r>${so(x.ban, 0)}</td></tr>`).join('')}</table>`;
     }
   }
@@ -1057,7 +1057,7 @@ function hm(v, mx = 8) { if (v == null) return ''; const a = Math.min(Math.abs(v
 async function thongKe() {
   const d = await api('/api/ma'); let tab = nho('tk_tab') || 'cs';
   const TABS = [['cs', 'Chứng khoán cơ sở', [...new Set([...(d.ngan_hang || []), ...(d.vn30 || []), ...(d.theo_doi || [])].map(x => x.ma))]], ['cs2', 'Chỉ số', (d.chi_so || []).map(x => x.ma)],
-    ['ps', 'Phái sinh', (d.phai_sinh || []).map(x => x.ma)], ['cw', 'Chứng quyền', []], ['fx', 'FX', (d.fx || []).map(x => x.ma)], ['hh', 'Hàng hóa', (d.hang_hoa || []).map(x => x.ma)],
+    ['ps', 'Phái sinh', (d.phai_sinh || []).map(x => x.ma)], ['cw', 'Chứng quyền', []], ['fx', 'FX', (d.fx || []).map(x => x.ma)], ['hh', 'Hàng hóa', (d.hang_hoa || []).map(x => x.ma)], ['tpm', 'TPCP Mỹ', (d.tp_my || []).map(x => x.ma)],
     ['v30', 'Rổ VN30', []], ['vni', 'VNINDEX', []], ['nganh', 'Ngành & dòng tiền', []], ['stn', 'Sau tín hiệu', []], ['bs', 'Basis & kỳ hạn', []]];
   const cur = () => TABS.find(t => t[0] === tab);
   let ma = nho('tk_ma_' + tab) || cur()[2][0];
@@ -1074,7 +1074,7 @@ async function thongKe() {
     $('#tkm').innerHTML = `<div class="grid k8"><div class="card kpi"><div class="l">Số chứng quyền còn hạn</div><div class="v">${cw.length}</div></div><div class="card kpi"><div class="l">Có lãi (ITM)</div><div class="v up">${itm}</div></div><div class="card kpi"><div class="l">Chưa lãi (OTM)</div><div class="v">${cw.length - itm}</div></div><div class="card kpi"><div class="l">Đáo hạn trong 30 ngày</div><div class="v dn">${cw.filter(x => x.con_ngay != null && x.con_ngay <= 30).length}</div></div></div>
       <div class="grid c2" style="padding-top:0"><div class="card"><h3>Theo mã cơ sở</h3>${bar(dem(x => x.ma_co_so), css('--ac'))}</div><div class="card"><h3>Theo tháng đáo hạn</h3>${bar(dem(x => (x.dao_han || '').replace('/', '-').slice(0, 7)).sort((a, b) => a[0] < b[0] ? -1 : 1), '#e0962a')}</div>
       <div class="card"><h3>Đòn bẩy cao nhất (top 15)</h3><table><tr><th>Mã</th><th>Cơ sở</th><th class=r>Đòn bẩy</th><th class=r>Cần tăng</th><th class=r>Còn</th></tr>${cw.filter(x => x.don_bay).sort((a, b) => b.don_bay - a.don_bay).slice(0, 15).map(x => `<tr><td><b>${x.ma}</b></td><td>${x.ma_co_so}</td><td class=r>${so(x.don_bay, 1)}×</td><td class=r>${pct(x.can_tang)}</td><td class=r>${x.con_ngay}</td></tr>`).join('')}</table></div>
-      <div class="card"><h3>Gần hòa vốn nhất (cần tăng ít nhất)</h3><table><tr><th>Mã</th><th>Cơ sở</th><th class=r>Cần tăng</th><th class=r>Đòn bẩy</th><th class=r>Còn</th></tr>${cw.filter(x => x.can_tang != null).sort((a, b) => a.can_tang - b.can_tang).slice(0, 15).map(x => `<tr><td><b>${x.ma}</b></td><td>${x.ma_co_so}</td><td class=r>${pct(x.can_tang)}</td><td class=r>${so(x.don_bay, 1)}×</td><td class=r>${x.con_ngay}</td></tr>`).join('')}</table></div></div>`; return; }
+      <div class="card"><h3>Gần hòa vốn nhất (cần tăng ít nhất)</h3><table><tr><th>Mã</th><th>Cơ sở</th><th class=r>Cần tăng</th><th class=r>Đòn bẩy</th><th class=r>Còn</th></tr>${cw.filter(x => x.can_tang != null).sort((a, b) => a.can_tang - b.can_tang).slice(0, 15).map(x => `<tr><td><b>${x.ma}</b></td><td>${x.ma_co_so}</td><td class=r>${pct(x.can_tang)}</td><td class=r>${so(x.don_bay, 1)}×</td><td class=r>${x.con_ngay}</td></tr>`).join('')}</table></div></div><div id="cwpt"></div>`; await tkCwPhanTich(); return; }
   if (tab === 'cs') { const tc = await api('/api/ds_co_phieu'), uu = cur()[2], co = new Set(uu);
     cur()[2] = [...uu, ...tc.map(x => x.ma).filter(m => !co.has(m))]; window._tkSan = Object.fromEntries(tc.map(x => [x.ma, x.san])); if (!nho('tk_ma_cs')) ma = cur()[2][0]; }
   const ds = cur()[2];
@@ -1889,7 +1889,7 @@ async function route() {
   $('#nav').innerHTML = TRANG.map(([k, t]) => `<a href="#${k}" class="${k === p ? 'on' : ''}">${t}</a>`).join('');
   try {
     if (p === 'tong-quan') await tongQuan(); else if (p === 'bieu-do') await bieuDo(x && decodeURIComponent(x));
-    else if (p === 'trai-phieu') await traiPhieu(); else if (p === 'bo-loc') await boLoc(); else if (p === 'demo') await demoTrade(); else if (p === 'thong-ke') await thongKe(); else if (p === 'ngan-hang') await nganHang(); else if (p === 'backtest') await backtestTrang(); else if (p === 'nhat-ky') await nhatKy(); else if (p === 'tien-te') await tienTe(); else if (p === 'bao-cao') await baoCao(); else if (p === 'bc-phan-tich') await bcPhanTich();
+    else if (p === 'trai-phieu') await traiPhieu(); else if (p === 'bo-loc') await boLoc(); else if (p === 'demo') await demoTrade(); else if (p === 'thong-ke') await thongKe(); else if (p === 'ngan-hang') await nganHang(); else if (p === 'backtest') await backtestTrang(); else if (p === 'nhat-ky') await nhatKy(); else if (p === 'tien-te') await tienTe(); else if (p === 'bao-cao') await baoCao(); else if (p === 'bc-phan-tich') await bcPhanTich(); else if (p === 'nhap-lieu') await nhapLieu();
     else M.innerHTML = `<div class="soon"><h2>${TRANG.find(t => t[0] === p)?.[1] || ''}</h2>Giao diện đã chốt · đang dựng (${SAP[p] || ''})</div>`;
   } catch (e) { M.innerHTML = `<div class="soon">Lỗi tải trang: ${e}</div>`; }
 }
@@ -2257,3 +2257,53 @@ setInterval(async () => {
     _ttPB = v;
   } catch (e) {}
 }, 60000);
+
+
+/* ---------- Thống kê → Chứng quyền: phân tích BSM / IV / Greeks + nhận định ---------- */
+const CW_CT = [
+  ['ma', 'Mã CW', 'Mã chứng quyền', 't'], ['tcph', 'TCPH', 'Tổ chức phát hành', 't'],
+  ['S', 'Giá CS', 'Giá cổ phiếu cơ sở (đồng)', 0], ['K', 'Giá TH', 'Giá thực hiện đã điều chỉnh (đồng)', 0], ['n', 'n', 'Tỷ lệ chuyển đổi đã điều chỉnh: số CW đổi 1 cổ phiếu', 4],
+  ['C', 'Giá CW', 'Giá đóng cửa CW gần nhất (đồng)', 0], ['ngay_con_lai', 'Còn (ngày)', 'Số ngày lịch còn lại đến đáo hạn', 0],
+  ['hoa_von', 'Hòa vốn', 'Giá cổ phiếu cần đạt lúc đáo hạn để hòa vốn = K + C × n', 0], ['can_tang', 'Cần tăng', 'Cổ phiếu cần tăng thêm bao nhiêu % để hòa vốn', 'p'],
+  ['s_k', 'S/K', 'Mức độ trong/ngoài tiền (moneyness): >1 là có lãi nội tại', 2], ['trang_thai', 'Trạng thái', 'ITM: có lãi nội tại · ATM: ngang giá · OTM: chưa có lãi nội tại', 't'],
+  ['hv20', 'HV20', 'Biến động lịch sử 20 phiên của cổ phiếu (%/năm)', 1], ['hv60', 'HV60', 'Biến động lịch sử 60 phiên của cổ phiếu (%/năm)', 1],
+  ['iv', 'IV', 'Biến động hàm ý (implied volatility) trong giá CW (%/năm)', 1], ['iv_hv', 'IV−HV60', 'Chênh IV so với HV60 (điểm %): dương lớn = CW đắt', 1],
+  ['bsm', 'Giá BSM', 'Giá lý thuyết Black-Scholes theo HV60, đã chia n (đồng)', 0], ['c_bsm', 'C/BSM', 'Giá CW ÷ giá lý thuyết: <1 rẻ, >1 đắt so với biến động thực tế', 2],
+  ['delta', 'Delta', 'CW thay đổi bao nhiêu đồng khi cổ phiếu tăng 1 đồng', 3], ['gamma1k', 'Gamma', 'Delta tăng thêm bao nhiêu khi cổ phiếu tăng 1.000 đồng', 3],
+  ['theta', 'Theta', 'Giá CW mất bao nhiêu đồng mỗi ngày do thời gian trôi', 1], ['theta_pct', 'Theta %', 'Theta tính theo % giá CW mỗi ngày', 2],
+  ['vega', 'Vega', 'Đồng/CW khi biến động tăng 1 điểm %', 1], ['rho', 'Rho', 'Đồng/CW khi lãi suất tăng 1 điểm %', 1],
+  ['gearing', 'Gearing', 'Effective gearing = Delta × S / C: cổ phiếu +1% thì CW ≈ +x% (ước tính, không đảm bảo)', 1],
+  ['kl20', 'KL 20p', 'Khối lượng CW bình quân 20 phiên', 0], ['gt20_trieu', 'GT 20p (tr)', 'Giá trị giao dịch bình quân 20 phiên (triệu đồng)', 0], ['phien_khop', 'Phiên khớp', 'Số phiên có khớp lệnh trong 20 phiên', 0]];
+function cwO(x, k, d) { const v = x[k]; if (d === 't') return v ?? '–'; if (d === 'p') return pct(v); return v == null ? '<span class=mut>–</span>' : so(v, d); }
+async function tkCwPhanTich() {
+  const box = $('#cwpt'); if (!box) return;
+  box.innerHTML = '<div class="soon">Đang tính BSM / IV / Greeks…</div>';
+  const [d, nd] = await Promise.all([api('/api/cw_phan_tich'), api('/api/cw_nhan_dinh')]);
+  const ds = d.ds || [], cs = [...new Set(ds.map(x => x.ma_co_so))].sort();
+  let loc = nho('cwpt_cs') || 'all', dai = (nho('cwpt_dai') ?? '1') === '1', sx = nho('cwpt_sx') || 'can_tang', tang = (nho('cwpt_tang') ?? '1') === '1', chon = nho('cwpt_ma') || '';
+  const ndHtml = nd && nd.nhom ? `<div class="card"><h3>Nhận định & top CW (dữ liệu ${nd.ngay})</h3><div class=mut style="font-size:12px;margin-bottom:6px">${nd.pham_vi}. ${nd.nguon}</div>
+    <div class="grid c2" style="padding:0">${nd.nhom.map(g => `<div><b>${g.ten}</b><table><tr><th>#</th><th>Mã</th><th>Lý do</th></tr>${g.top.map((t, i) => `<tr><td>${i + 1}</td><td><b class="cwlink" data-cw="${t.ma}" style="cursor:pointer;color:var(--ac)">${t.ma}</b></td><td style="white-space:normal">${t.ly_do}</td></tr>`).join('')}</table>${g.ghi_chu ? `<div class=mut style="font-size:12px;margin-top:4px">${g.ghi_chu}</div>` : ''}</div>`).join('')}</div>
+    <div class=mut style="font-size:12px;margin-top:8px">⚠ ${nd.canh_bao}</div></div>` : '';
+  const ve = () => {
+    let r = ds.filter(x => (loc === 'all' || x.ma_co_so === loc) && (!dai || (x.ngay_con_lai ?? 0) > 91));
+    r.sort((a, b) => { const A = a[sx], B = b[sx]; if (A == null) return 1; if (B == null) return -1; return (A < B ? -1 : A > B ? 1 : 0) * (tang ? 1 : -1); });
+    const ct = ds.find(x => x.ma === chon);
+    box.innerHTML = ndHtml + `<div class="card"><h3>Phân tích định giá CW – BSM / IV / Greeks</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+        <select class="pill" id="cwcs"><option value="all">Tất cả mã cơ sở (${ds.length})</option>${cs.map(m => `<option value="${m}" ${m === loc ? 'selected' : ''}>${m} (${ds.filter(x => x.ma_co_so === m).length})</option>`).join('')}</select>
+        <label style="font-size:13px"><input type="checkbox" id="cwdai" ${dai ? 'checked' : ''}> Chỉ CW còn > 3 tháng</label>
+        <span class=mut style="font-size:12px">${r.length} mã · r = ${so(d.r * 100, 1)}% (giả định) · q = ${so(d.q * 100, 1)}% · ngày ${d.ngay} · bấm tiêu đề để sắp xếp, bấm mã để xem chi tiết</span></div>
+      ${ds.length && ds.every(x => x.C == null) ? '<div class="soon">Chưa có giá CW trong dữ liệu – chạy tai_chung_quyen.bat để tải nến ngày cho CW.</div>' : ''}
+      <div style="overflow:auto;max-height:620px"><table class="ovt"><tr>${CW_CT.map(([k, t, y]) => `<th class="${k === 'ma' || k === 'tcph' || k === 'trang_thai' ? '' : 'r'}" title="${y}" data-sx="${k}" style="cursor:pointer">${t}${k === sx ? (tang ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr>
+      ${r.map(x => `<tr data-cw="${x.ma}" style="cursor:pointer${x.ma === chon ? ';background:var(--acbg)' : ''}">${CW_CT.map(([k, , , dd]) => `<td class="${dd === 't' ? '' : 'r'}">${k === 'ma' ? `<b>${x.ma}</b>` : cwO(x, k, dd)}</td>`).join('')}</tr>`).join('')}</table></div></div>
+      ${ct ? `<div class="card"><h3>Chi tiết ${ct.ma} · ${ct.ma_co_so} · ${ct.tcph || ''} · đáo hạn ${ct.dao_han}</h3><table><tr><th>Chỉ tiêu</th><th class=r>Giá trị</th><th>Ý nghĩa chỉ số</th></tr>
+        ${CW_CT.slice(2).map(([k, t, y, dd]) => `<tr><td>${t}</td><td class=r>${cwO(ct, k, dd)}</td><td class=mut style="white-space:normal">${y}</td></tr>`).join('')}
+        <tr><td>σ dùng cho Greeks</td><td class=r>${ct.sigma_greeks || '–'}</td><td class=mut>Greeks tính theo IV nếu giải được, nếu không theo HV60</td></tr></table>
+        <div class=mut style="font-size:12px;margin-top:6px">Số liệu nguồn: S, K, n, giá CW, khối lượng. Số tính toán: hòa vốn, HV, thanh khoản. Ước tính mô hình: IV, giá BSM, Greeks, gearing (giả định BSM, CW châu Âu, r & q cố định). Không coi giá lý thuyết là giá chắc chắn giao dịch được.</div></div>` : ''}`;
+    $('#cwcs').onchange = e => { loc = e.target.value; nho('cwpt_cs', loc); ve(); };
+    $('#cwdai').onchange = e => { dai = e.target.checked; nho('cwpt_dai', dai ? '1' : '0'); ve(); };
+    box.querySelectorAll('[data-sx]').forEach(h => h.onclick = () => { const k = h.dataset.sx; if (k === sx) tang = !tang; else { sx = k; tang = true; } nho('cwpt_sx', sx); nho('cwpt_tang', tang ? '1' : '0'); ve(); });
+    box.querySelectorAll('[data-cw]').forEach(el => el.onclick = () => { chon = el.dataset.cw; nho('cwpt_ma', chon); const t = ds.find(x => x.ma === chon); if (t && loc !== 'all' && t.ma_co_so !== loc) { loc = 'all'; nho('cwpt_cs', loc); } ve(); });
+  };
+  ve();
+}
