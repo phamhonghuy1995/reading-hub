@@ -875,10 +875,12 @@ function route(){if(!M)return;const h=location.hash.slice(1);let v='tong-quan',n
  if(v!=='doc'){if(document.body.classList.contains('focus'))setFocus(false);if(A.on)aOpen(false)}
  if(v==='tong-quan'){renderDash();requestAnimationFrame(renderMkt)}
  if(v==='doc'){if(n&&n!==cur)openDay(n);else if(!D||n)openDay(n||cur)}
- {const f=document.querySelector('#v-'+v+' iframe[data-src]');if(f&&!f.src&&!(v==='bieu-do'&&bdMa))f.src=f.dataset.src}
- if(v==='bieu-do'&&bdMa){const f=document.querySelector('#v-bieu-do iframe');const u='vnbank/index.html#bieu-do/'+encodeURIComponent(bdMa);if(!f.src)f.src=u;else try{f.contentWindow.location.hash='#bieu-do/'+encodeURIComponent(bdMa)}catch(e){f.src=u}}
+ {const f=document.querySelector('#v-'+v+' iframe[data-src]');if(f&&!f.src&&!(v==='bieu-do'&&bdMa))f.src=vbUrl(f.dataset.src)}
+ if(v==='bieu-do'&&bdMa){const f=document.querySelector('#v-bieu-do iframe');const u=vbUrl('vnbank/index.html#bieu-do/'+encodeURIComponent(bdMa));if(!f.src)f.src=u;else try{f.contentWindow.location.hash='#bieu-do/'+encodeURIComponent(bdMa)}catch(e){f.src=u}}
  if(v==='lich')renderCal();if(v==='tu-vung')renderVocab();if(v==='ghi-chu')renderNotes();
  scrollTo(0,0)}
+/* thêm ?v= (đổi mỗi 10 phút) để trình duyệt không giữ bản VNBank cũ */
+function vbUrl(u){return u.replace('index.html','index.html?v='+Math.floor(Date.now()/6e5))}
 function renderAll(){if(!M)return;renderDash();renderCal();if(D){renderEnd();ring();refreshMarks();$('note').value=S.notes[cur]||'';renderQs();renderDayVocab()}}
 addEventListener('hashchange',route);
 let roW=0;const ro=new ResizeObserver(es=>{const w=Math.round(es[0].contentRect.width);if(w===roW)return;roW=w;if(M&&$('v-tong-quan').classList.contains('on')){renderDash();renderMkt()}});ro.observe(document.querySelector('main'));

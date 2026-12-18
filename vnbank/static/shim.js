@@ -7,7 +7,7 @@
     const txt = await new Response(new Blob([buf]).stream().pipeThrough(ds)).text();
     return JSON.parse(txt);
   };
-  const loadGz = async p => { const t = (await (await realFetch(p)).text()).trim(); const b = Uint8Array.from(atob(t), c => c.charCodeAt(0)); return gunzip(b); };
+  const loadGz = async p => { const t = (await (await realFetch(p, {cache: 'no-cache'})).text()).trim(); const b = Uint8Array.from(atob(t), c => c.charCodeAt(0)); return gunzip(b); };
   const MAN = loadGz('data/manifest.txt');           // {k: {key: shard}, t: {path: 'a'|'o'}, at: '...'}
   const shards = {};
   const shard = id => shards[id] || (shards[id] = loadGz('data/' + id + '.txt'));
