@@ -368,6 +368,16 @@ textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:1
 @media(max-width:1280px){.mkc .mb{grid-template-columns:minmax(0,1fr)}.mkc .mch{min-height:240px}}
 @media(max-width:1060px){#v-tong-quan .aside{display:block}}
 @media(max-width:760px){.bot{grid-template-columns:minmax(0,1fr)}.bot .rp{grid-column:auto}.aside{display:flex!important;flex-direction:column}.mkc .mch{min-height:180px}#v-doc .rbody{max-height:none;min-height:0}.bot .nnb{grid-template-columns:minmax(0,1fr)}.aside .bkt{max-height:360px}}
+
+.ssel{border:0;background:none;color:var(--ink);font:inherit;font-weight:700;padding:0 14px 0 0;max-width:100%;text-overflow:ellipsis;cursor:pointer;appearance:none;-webkit-appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2366728a' stroke-width='1.5'/%3E%3C/svg%3E") right center/9px no-repeat}
+.ssel:focus-visible{outline:2px solid var(--blue);border-radius:4px}
+.st small{display:flex;align-items:center;gap:4px;white-space:nowrap;min-width:0;padding-right:4px}
+.st small .ssel{flex:0 1 auto;min-width:0;width:auto;overflow:hidden;text-overflow:ellipsis}
+.st>div:nth-child(2){min-width:0;flex:1}
+.st .ssel{max-width:100%}
+.tf{align-items:center}.tf .cm{margin-left:auto;padding:2px}.tf .cm button{min-height:28px;font-size:12.5px;padding:0 12px}
+
+
 @media(prefers-reduced-motion:no-preference){.pbar i{transition:width .4s}}
 </style>
 </head>
@@ -386,6 +396,7 @@ textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:1
   <nav class="nav">
    <a href="#tong-quan" data-v="tong-quan"><svg viewBox="0 0 24 24" class="i"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Tổng quan</a>
    <div class="grp"><svg viewBox="0 0 24 24" class="i"><path d="M3 9l9-5 9 5M4 9h16M6 9v8M10 9v8M14 9v8M18 9v8M3 20h18"/></svg>VNBank</div>
+   <a href="#bieu-do" data-v="bieu-do"><svg viewBox="0 0 24 24" class="i"><path d="M6 4v16M6 8h-2v8h2M12 6v14M12 9h-2v6h2M18 3v15M18 6h-2v8h2"/></svg>Biểu đồ</a>
    <a href="#thong-ke" data-v="thong-ke"><svg viewBox="0 0 24 24" class="i"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 16v-4M12 16V8M16 16v-6"/></svg>Thống kê</a>
    <a href="#bao-cao" data-v="bao-cao"><svg viewBox="0 0 24 24" class="i"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/></svg>Báo cáo</a>
    <a href="#bc-phan-tich" data-v="bc-phan-tich"><svg viewBox="0 0 24 24" class="i"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 16v-2M12 16v-4M15 16v-3"/></svg>BC phân tích</a>
@@ -448,7 +459,7 @@ textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:1
     <div class="stats" id="stats"></div>
     <div class="dash">
      <div class="mid">
-      <div class="card mkc"><div class="ch"><h2><svg viewBox="0 0 24 24" class="i"><path d="M5 20v-6M10 20V9M15 20v-8M20 20V5"/></svg>Diễn biến thị trường</h2><a class="more" href="#thong-ke">Xem chi tiết →</a></div>
+      <div class="card mkc"><div class="ch"><h2><svg viewBox="0 0 24 24" class="i"><path d="M5 20v-6M10 20V9M15 20v-8M20 20V5"/></svg>Diễn biến thị trường</h2><a class="more" id="mkLink" href="#bieu-do">Mở biểu đồ →</a></div>
        <div class="mt" id="mt"></div><div class="mb" id="mb"><div class="load" style="padding:10px 0">Đang tải…</div></div><div class="tf" id="tf"></div></div>
       <div class="aside">
        <div class="card bk"><div class="ch"><h2><svg viewBox="0 0 24 24" class="i"><path d="M3 9l9-5 9 5M4 9h16M6 9v8M10 9v8M14 9v8M18 9v8M3 20h18"/></svg>Cổ phiếu ngân hàng</h2></div><div class="mut" id="bkd" style="font-size:12px;padding:0 18px 6px"></div>
@@ -493,6 +504,7 @@ textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:1
    <section class="view" id="v-tu-vung"><div class="vh"><h1>Từ vựng</h1><p id="vsum"></p></div>
     <div class="card"><div class="tb"><input id="vq" type="search" placeholder="Tìm từ tiếng Anh hoặc nghĩa tiếng Việt…" aria-label="Tìm từ"><select id="vf" aria-label="Lọc"><option value="all">Tất cả</option><option value="new">Chưa thuộc</option><option value="ok">Đã thuộc</option></select></div><ul class="vl" id="vall"><li class="load">Đang tải…</li></ul></div></section>
    <section class="view" id="v-ghi-chu"><div class="vh"><h1>Ghi chú và câu trả lời</h1></div><div class="card" id="notes"></div></section>
+   <section class="view vbv" id="v-bieu-do"><iframe class="vbf" title="Biểu đồ" data-src="vnbank/index.html#bieu-do"></iframe></section>
    <section class="view vbv" id="v-thong-ke"><iframe class="vbf" title="Thống kê" data-src="vnbank/index.html#thong-ke"></iframe></section>
    <section class="view vbv" id="v-bao-cao"><iframe class="vbf" title="Báo cáo" data-src="vnbank/index.html#bao-cao"></iframe></section>
    <section class="view vbv" id="v-bc-phan-tich"><iframe class="vbf" title="BC phân tích" data-src="vnbank/index.html#bc-phan-tich"></iframe></section>
@@ -502,12 +514,14 @@ textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:1
 <button class="sideo" id="sideO" aria-label="Mở menu" title="Mở menu">☰</button>
 <nav class="bnav" aria-label="Điều hướng">
  <a href="#tong-quan" data-v="tong-quan"><svg viewBox="0 0 24 24" class="i"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Tổng quan</a>
+ <a href="#bieu-do" data-v="bieu-do"><svg viewBox="0 0 24 24" class="i"><path d="M6 4v16M6 8h-2v8h2M12 6v14M12 9h-2v6h2M18 3v15M18 6h-2v8h2"/></svg>Biểu đồ</a>
  <a href="#thong-ke" data-v="thong-ke"><svg viewBox="0 0 24 24" class="i"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 16v-4M12 16V8M16 16v-6"/></svg>Thống kê</a>
  <a href="#bao-cao" data-v="bao-cao"><svg viewBox="0 0 24 24" class="i"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/></svg>Báo cáo</a>
- <a href="#bc-phan-tich" data-v="bc-phan-tich"><svg viewBox="0 0 24 24" class="i"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 16v-2M12 16v-4M15 16v-3"/></svg>BC PT</a>
- <button id="moreB" data-v="more"><svg class="i"><use href="#book"/></svg>Đọc sách</button>
+ <button id="moreB" data-v="more"><svg viewBox="0 0 24 24" class="i"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Thêm</button>
 </nav>
 <div class="sheet" id="sheet" hidden><div>
+ <a href="#bc-phan-tich"><svg viewBox="0 0 24 24" class="i"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 16v-2M12 16v-4M15 16v-3"/></svg>BC phân tích</a>
+ <div class="hd">Đọc sách</div>
  <a href="#doc"><svg viewBox="0 0 24 24" class="i"><path d="M7 4.5v15l12-7.5z"/></svg>Bài đọc hôm nay</a>
  <a href="#lich"><svg viewBox="0 0 24 24" class="i"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Lịch đọc</a>
  <a href="#tu-vung"><svg viewBox="0 0 24 24" class="i"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 16l3-8 3 8M10 13.5h4"/></svg>Từ vựng</a>
@@ -646,21 +660,37 @@ function renderDash(){
  const dates=Object.values(S.done);let st=0;{let d=new Date();if(!dates.includes(iso(d)))d.setDate(d.getDate()-1);while(dates.includes(iso(d))){st++;d.setDate(d.getDate()-1)}}
  const vl=Object.keys(S.learned).length;
  RS={st,pages,n:doneN.length,vl};
- const vx=MK?.ma?.VNINDEX,dr=MK?.do_rong,nn=MK?.nh_nn;
- const pc=v=>`<em class="${v>=0?'up':'dn'}">${v>=0?'▲ +':'▼ '}${nf(v)}%</em>`;
+ if(!MK){$('stats').innerHTML='<div class="card st"><div><small>Đang tải số liệu thị trường…</small></div></div>';renderMcal();renderBell();return}
+ const pf=(v,d=2)=>v==null?'—':(v>=0?'+':'')+nf(v,d);
+ const cls=v=>v==null?'':v>=0?'up':'dn';
+ const sel=(k,opts,v)=>`<select class="ssel" data-st="${k}" aria-label="Chọn">${opts.map(([a,b])=>`<option value="${esc(a)}"${a===v?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
+ if(!MK.ma[ST.idx])ST.idx='VNINDEX';
+ const NG=MK.nganh||[];const ngO=NG.map(n=>[n.id,n.ten]);
+ const g2=NG.find(n=>n.id===ST.ng)||NG.find(n=>n.id==='8300')||NG[0];
+ const g3=NG.find(n=>n.id===ST.kn)||NG.find(n=>n.id==='8300')||NG[0];
+ const vx=MK.ma[ST.idx],DR=MK.do_rong_all||{HOSE:MK.do_rong},drk=DR[ST.dr]?ST.dr:'HOSE',dr=DR[drk];
+ const knL=[...NG].filter(n=>n.kn!=null).sort((a,b)=>b.kn-a.kn),rk=g3?knL.findIndex(n=>n.id===g3.id)+1:0;
+ const vxi=MK.ma.VNINDEX;
  $('stats').innerHTML=`
- <div class="card st"><div class="ic mk"><svg viewBox="0 0 24 24" class="i"><path d="M4 20V14M9 20V10M14 20v-6M19 20V7"/><path d="M4 9l5-4 5 3 6-5"/></svg></div><div><small>VNINDEX<span class="hm">${vx?' · phiên '+dm(vx.ngay):''}</span></small><b>${vx?nf(vx.gia):'—'}</b>${vx?chg(vx.gia,vx.truoc,'em'):'<em>Đang tải…</em>'}</div><svg class="mini" id="m1"></svg></div>
- <div class="card st"><div class="ic"><svg viewBox="0 0 24 24" class="i"><path d="M3 9l9-5 9 5M4 9h16M6 9v8M10 9v8M14 9v8M18 9v8M3 20h18"/></svg></div><div><small>Nhóm ngân hàng</small><b>${MK?(MK.nh_tb>=0?'+':'')+nf(MK.nh_tb)+'<span>%</span>':'—'}</b><em>${MK?`<span class="up">${MK.nh_ud[0]} tăng</span> · <span class="dn">${MK.nh_ud[1]} giảm</span> / ${MK.nh.length} mã`:''}</em></div><svg class="mini" id="m2"></svg></div>
- <div class="card st"><div class="ic star" style="background:#e8f0ff;color:#2457d6"><svg viewBox="0 0 24 24" class="i"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></div><div><small>Khối ngoại nhóm NH${nn&&nn.ngay?' · '+dm(nn.ngay):''}</small><b class="${nn&&nn.rong>=0?'up':'dn'}" style="font-weight:700">${nn?(nn.rong>=0?'+':'')+nf(nn.rong/1e9,1)+' <span>tỷ</span>':'—'}</b><em>${nn?(nn.rong>=0?'Mua ròng':'Bán ròng')+' · '+nn.so_ma+' mã có số liệu':''}</em></div></div>
- <div class="card st"><div class="ic" style="background:#fff1d6;color:#d98b06"><svg viewBox="0 0 24 24" class="i"><path d="M4 18h16M6 18V9M10 18V6M14 18v-8M18 18v-4"/></svg></div><div><small>Độ rộng HOSE</small><b>${dr?`<span class="up" style="font-size:inherit">${dr.tang}</span> / <span class="dn" style="font-size:inherit">${dr.giam}</span>`:'—'}</b><em>${dr?'tăng / giảm · '+dr.dung+' đứng giá':''}</em></div>${dr?`<div class="brd"><i style="flex:${dr.tang};background:var(--ok)"></i><i style="flex:${dr.dung};background:#f2b02e"></i><i style="flex:${dr.giam};background:var(--dn)"></i></div>`:''}</div>`;
+ <div class="card st"><div class="ic mk"><svg viewBox="0 0 24 24" class="i"><path d="M4 20V14M9 20V10M14 20v-6M19 20V7"/><path d="M4 9l5-4 5 3 6-5"/></svg></div><div><small>${sel('idx',Object.keys(MK.ma).map(k=>[k,k]),ST.idx)}<span class="hm"> · phiên ${dm(vx.ngay)}</span></small><b>${nf(vx.gia)}</b>${chg(vx.gia,vx.truoc,'em')}</div><svg class="mini" id="m1"></svg></div>
+ <div class="card st"><div class="ic"><svg viewBox="0 0 24 24" class="i"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div><div><small>Ngành: ${sel('ng',ngO,g2?.id)}</small><b class="${cls(g2?.p1D)}" style="font-weight:700">${pf(g2?.p1D)}<span>%</span></b><em>1W ${pf(g2?.p1W,1)}% · 1M ${pf(g2?.p1M,1)}% · ${g2?.so_ma||0} mã</em></div><svg class="mini" id="m2"></svg></div>
+ <div class="card st"><div class="ic star" style="background:#e8f0ff;color:#2457d6"><svg viewBox="0 0 24 24" class="i"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></div><div><small>Khối ngoại: ${sel('kn',ngO,g3?.id)}</small><b class="${cls(g3?.kn)}" style="font-weight:700">${g3&&g3.kn!=null?pf(g3.kn,1)+' <span>tỷ</span>':'—'}</b><em>${g3&&g3.kn?(g3.kn>0?'Mua ròng':'Bán ròng')+' · hạng '+rk+'/'+knL.length+' ngành':'Chưa có giao dịch khối ngoại'}</em></div><svg class="mini" id="m3"></svg></div>
+ <div class="card st"><div class="ic" style="background:#fff1d6;color:#d98b06"><svg viewBox="0 0 24 24" class="i"><path d="M4 18h16M6 18V9M10 18V6M14 18v-8M18 18v-4"/></svg></div><div><small>Độ rộng: ${sel('dr',[['HOSE','HOSE'],['VN30','VN30'],['HNX','HNX'],['UPCOM','UPCOM']],drk)}</small><b><span class="up" style="font-size:inherit">${dr.tang}</span> / <span class="dn" style="font-size:inherit">${dr.giam}</span></b><em>tăng / giảm · ${dr.dung} đứng${drk==='HOSE'&&vxi?` · VNINDEX ${pf((vxi.gia/vxi.truoc-1)*100)}%`:''}</em></div><div class="brd"><i style="flex:${dr.tang};background:var(--ok)"></i><i style="flex:${dr.dung};background:#f2b02e"></i><i style="flex:${dr.giam};background:var(--dn)"></i></div></div>`;
+ $$('#stats .ssel').forEach(x=>x.onchange=()=>{ST[x.dataset.st]=x.value;try{localStorage.setItem('rh-st',JSON.stringify(ST))}catch(e){}renderDash()});
  requestAnimationFrame(()=>{
-  if(vx){const s=vx.k['1M'].map(x=>x[1]);lineSvg($('m1'),s,{color:s[s.length-1]>=s[0]?'var(--ok)':'var(--dn)'})}
-  if(MK?.nh_k?.length){const s=MK.nh_k;lineSvg($('m2'),s,{color:s[s.length-1]>=s[0]?'var(--ok)':'var(--dn)'})}});
+  const s=vx.k['1M'].map(x=>x[4]);lineSvg($('m1'),s,{color:s[s.length-1]>=s[0]?'var(--ok)':'var(--dn)'});
+  if(g2)pnBars($('m2'),[g2.p1D,g2.p1W,g2.p1M,g2.p3M],['1D','1W','1M','3M']);
+  if(g3)pnBars($('m3'),knL.map(n=>n.kn),null,knL.findIndex(n=>n.id===g3.id))});
  renderMcal();renderBell()}
 function chg(a,b,tag='span'){const d=a-b,p=b?d/b*100:0;return `<${tag} class="${d>=0?'up':'dn'}">${d>=0?'▲ +':'▼ '}${nf(d)} (${d>=0?'+':''}${nf(p)}%)</${tag}>`}
 
 /* ---------- month calendar on dashboard ---------- */
 let calM=null,RS={st:0,pages:0,n:0,vl:0};
+let ST={idx:'VNINDEX',ng:'8300',kn:'8300',dr:'HOSE'};try{Object.assign(ST,JSON.parse(localStorage.getItem('rh-st')||'{}'))}catch(e){}
+function pnBars(el,vals,labels,hi=-1){const bb=el.getBoundingClientRect(),W=bb.width||72,H=bb.height||30,n=vals.length;if(!n){el.innerHTML='';return}
+ const mx=Math.max(1e-9,...vals.map(v=>Math.abs(v||0))),mid=H/2,bw=W/n;
+ el.innerHTML=vals.map((v,i)=>{v=v||0;const h=Math.max(1.5,Math.abs(v)/mx*(mid-2)),y=v>=0?mid-h:mid;const c=v>=0?'var(--ok)':'var(--dn)';
+  return `<rect x="${(i*bw+bw*.18).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw*.64).toFixed(1)}" height="${h.toFixed(1)}" rx="1" fill="${c}" opacity="${hi<0||i===hi?1:.3}"><title>${labels?labels[i]+': ':''}${nf(v)}</title></rect>`}).join('')+`<line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="var(--line)"/>`}
 function renderMcal(){if(!M)return;const byDate={};M.days.forEach(d=>byDate[d.date]=d);
  if(!calM){const t=new Date();calM=[t.getFullYear(),t.getMonth()]}
  const [y,m]=calM,first=new Date(y,m,1),off=(first.getDay()+6)%7,dim=new Date(y,m+1,0).getDate();
@@ -685,16 +715,24 @@ const getM=k=>MK.ma[k]||MK.nh.find(r=>r.ma===k);
 function renderMkt(){if(!MK)return;
  const L=Object.keys(MK.ma);if(!getM(mkS))mkS='VNINDEX';if(!L.includes(mkS))L.push(mkS);
  $('mt').innerHTML=L.map(k=>`<button data-mk="${k}" class="${k===mkS?'on':''}">${k}</button>`).join('')+`<span class="mut" style="margin-left:auto;align-self:center;font-size:12px">Bấm một mã ngân hàng bên cạnh để xem biểu đồ</span>`;
- $('tf').innerHTML=['1D','1W','1M','3M','1Y'].map(k=>`<button data-tf="${k}" class="${k===tfS?'on':''}">${k}</button>`).join('');
+ $('tf').innerHTML=['1D','1W','1M','3M','1Y'].map(k=>`<button data-tf="${k}" class="${k===tfS?'on':''}">${k}</button>`).join('')+`<span class="seg cm" role="group" aria-label="Kiểu biểu đồ"><button data-cm="line" aria-pressed="${chMode==='line'}">Line</button><button data-cm="bar" aria-pressed="${chMode==='bar'}">Bar</button></span>`;
  const r=getM(mkS),ix=!!MK.ma[mkS],px=v=>ix?nf(v):nf(v*1000,0);
- const s=(r.k[tfS]||[]).map(x=>x[1]);
+ const K=r.k[tfS]||[],s=K.map(x=>x[4]);
  $('mb').innerHTML=`<div class="px"><b>${px(r.gia)}</b>${chg(ix?r.gia:r.gia*1000,ix?r.truoc:r.truoc*1000)}<small>Phiên ${dm(r.ngay)}</small></div>
   <div class="mch"><svg id="mcs"></svg></div>
   <div class="mkv"><div><span>KL khớp</span><b>${vol(r.kl)}</b></div>${r.gt?`<div><span>GT khớp${r.gt_uoc?' (ước)':''}</span><b>${nf(r.gt/1e9,0)} tỷ</b></div>`:''}${r.von_hoa?`<div><span>${mkS==='VNINDEX'?'Vốn hóa sàn':'Vốn hóa'}</span><b>${big(r.von_hoa)}</b></div>`:''}${r.nn!=null&&!ix?`<div><span>NN ròng</span><b class="${r.nn>=0?'up':'dn'}">${(r.nn>=0?'+':'')+nf(r.nn/1e9,1)} tỷ</b></div>`:''}${mkS==='VNINDEX'&&MK.do_rong?`<div><span>Tăng / giảm</span><b><span class="up">${MK.do_rong.tang}</span> / <span class="dn">${MK.do_rong.giam}</span></b></div>`:''}</div>`;
- requestAnimationFrame(()=>lineSvg($('mcs'),s,{color:s[s.length-1]>=s[0]?'var(--ok)':'var(--dn)',dot:true,p:5}));
- $$('#bkb tr').forEach(t=>t.classList.toggle('on',t.dataset.ma===mkS))}
+ requestAnimationFrame(()=>chMode==='bar'?candleSvg($('mcs'),K):lineSvg($('mcs'),s,{color:s[s.length-1]>=s[0]?'var(--ok)':'var(--dn)',dot:true,p:5}));
+ $$('#bkb tr').forEach(t=>t.classList.toggle('on',t.dataset.ma===mkS));$('mkLink').href='#bieu-do/'+encodeURIComponent(mkS)}
 $('mt').onclick=e=>{const b=e.target.closest('[data-mk]');if(b){mkS=b.dataset.mk;renderMkt()}};
-$('tf').onclick=e=>{const b=e.target.closest('[data-tf]');if(b){tfS=b.dataset.tf;renderMkt()}};
+$('tf').onclick=e=>{const b=e.target.closest('[data-tf]');if(b){tfS=b.dataset.tf;renderMkt();return}const m=e.target.closest('[data-cm]');if(m){chMode=m.dataset.cm;try{localStorage.setItem('rh-cm',chMode)}catch(x){}renderMkt()}};
+let chMode='line';try{chMode=localStorage.getItem('rh-cm')||'line'}catch(e){}
+function candleSvg(el,K){const bb=el.getBoundingClientRect(),W=bb.width||300,H=bb.height||200,n=K.length;if(!n){el.innerHTML='';return}
+ const VH=H*.2,PH=H-VH-6,lo=Math.min(...K.map(x=>x[3])),hi=Math.max(...K.map(x=>x[2])),rg=hi-lo||1,vm=Math.max(1,...K.map(x=>x[5]));
+ const st=W/n,bw=Math.max(1,Math.min(14,st*.62)),y=v=>3+(hi-v)/rg*(PH-6);
+ el.innerHTML=K.map((x,i)=>{const [t,o,h,l,c,v]=x,cx=i*st+st/2,up=c>=o,col=up?'var(--ok)':'var(--dn)',yt=y(Math.max(o,c)),yb=y(Math.min(o,c)),vh=v/vm*VH;
+  return `<line x1="${cx.toFixed(1)}" x2="${cx.toFixed(1)}" y1="${y(h).toFixed(1)}" y2="${y(l).toFixed(1)}" stroke="${col}" stroke-width="1"/>`+
+   `<rect x="${(cx-bw/2).toFixed(1)}" y="${yt.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,yb-yt).toFixed(1)}" fill="${col}"><title>O ${nf(o)} H ${nf(h)} L ${nf(l)} C ${nf(c)}</title></rect>`+
+   `<rect x="${(cx-bw/2).toFixed(1)}" y="${(H-vh).toFixed(1)}" width="${bw.toFixed(1)}" height="${vh.toFixed(1)}" fill="${col}" opacity=".28"/>`}).join('')}
 function renderBanks(){if(!MK)return;const pct=r=>(r.gia/r.truoc-1)*100;
  const key={ma:r=>r.ma,gia:r=>r.gia,pct,nn:r=>r.nn??-1e18,von_hoa:r=>r.von_hoa}[bkS];
  const L=[...MK.nh].sort((a,b)=>{const x=key(a),y=key(b);return (x>y?1:x<y?-1:0)*bkD});
@@ -827,16 +865,18 @@ async function renderNotes(){const ns=M.days.filter(d=>S.notes[d.n]||(S.ans[d.n]
 
 /* ---------- routing ---------- */
 $('moreB').onclick=()=>{$('sheet').hidden=false};$('sheet').onclick=e=>{if(e.target===$('sheet')||e.target.closest('a'))$('sheet').hidden=true};
-function route(){if(!M)return;const h=location.hash.slice(1);let v='tong-quan',n=null;
- const m=h.match(/^ngay-(\d+)$/);if(m&&day(+m[1])?.ready){n=+m[1];v='doc'}else if(h==='doc'){v='doc'}else if(['lich','tu-vung','ghi-chu','thong-ke','bao-cao','bc-phan-tich'].includes(h))v=h;
+function route(){if(!M)return;const h=location.hash.slice(1);let v='tong-quan',n=null,bdMa=null;
+ const m=h.match(/^ngay-(\d+)$/);if(m&&day(+m[1])?.ready){n=+m[1];v='doc'}else if(h==='doc'){v='doc'}else if(['lich','tu-vung','ghi-chu','thong-ke','bao-cao','bc-phan-tich','bieu-do'].includes(h))v=h;
+ else if(h.startsWith('bieu-do/')){v='bieu-do';bdMa=decodeURIComponent(h.slice(8))}
  $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
- $$('.nav [data-v],.bnav [data-v]').forEach(a=>a.classList.toggle('on',a.dataset.v===v||(a.dataset.v==='more'&&['doc','lich','tu-vung','ghi-chu'].includes(v))));
+ $$('.nav [data-v],.bnav [data-v]').forEach(a=>a.classList.toggle('on',a.dataset.v===v||(a.dataset.v==='more'&&['doc','lich','tu-vung','ghi-chu','bc-phan-tich'].includes(v))));
  $('sheet').hidden=true;tip.hidden=true;$('bellP').hidden=true;
  document.querySelector('.hero').style.display=v==='tong-quan'?'':'none';
  if(v!=='doc'){if(document.body.classList.contains('focus'))setFocus(false);if(A.on)aOpen(false)}
  if(v==='tong-quan'){renderDash();requestAnimationFrame(renderMkt)}
  if(v==='doc'){if(n&&n!==cur)openDay(n);else if(!D||n)openDay(n||cur)}
- {const f=document.querySelector('#v-'+v+' iframe[data-src]');if(f&&!f.src)f.src=f.dataset.src}
+ {const f=document.querySelector('#v-'+v+' iframe[data-src]');if(f&&!f.src&&!(v==='bieu-do'&&bdMa))f.src=f.dataset.src}
+ if(v==='bieu-do'&&bdMa){const f=document.querySelector('#v-bieu-do iframe');const u='vnbank/index.html#bieu-do/'+encodeURIComponent(bdMa);if(!f.src)f.src=u;else try{f.contentWindow.location.hash='#bieu-do/'+encodeURIComponent(bdMa)}catch(e){f.src=u}}
  if(v==='lich')renderCal();if(v==='tu-vung')renderVocab();if(v==='ghi-chu')renderNotes();
  scrollTo(0,0)}
 function renderAll(){if(!M)return;renderDash();renderCal();if(D){renderEnd();ring();refreshMarks();$('note').value=S.notes[cur]||'';renderQs();renderDayVocab()}}

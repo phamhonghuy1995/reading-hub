@@ -4,7 +4,16 @@
 <style>header.top{display:none}html,body{height:100%}#banweb{display:none}
 /* Báo cáo trên web: chỉ phần Xem trước */
 .bcn{grid-template-columns:minmax(0,1fr)!important}.bcn-ds,.bcn-2>.card:first-child,#bcnNgayW,#bcnDmW,#bcn5Ds,#bcnMoi,#bcnO,#bcnLuu,#bcnDoc,#bcnMd,#bcnTm,#bcnXoa,#bcnTt{display:none!important}
-.bcn-2{grid-template-columns:minmax(0,1fr)!important}.bcn-xem{max-height:none!important}.bcn-2>.card{min-height:0!important}</style>
+.bcn-2{grid-template-columns:minmax(0,1fr)!important}.bcn-xem{max-height:none!important}.bcn-2>.card{min-height:0!important}
+/* Biểu đồ trên web: chỉ xem – ẩn phần sửa danh sách, ghi chú, cảnh báo và trình soạn code */
+#wlT div:has(>#themma),.xma,[data-du=code],[data-du=ghi_chu],[data-du=canh_bao]{display:none!important}
+#duoi:has([data-du=code].on){height:auto!important}#duoi:has([data-du=code].on) #dnd{display:none!important}
+.wl .loai{display:none!important}
+.nhomsel{margin:8px 8px 6px;padding:6px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit;font-weight:600}
+.wl.gon .nhomsel{display:none}
+#cbcode{width:168px;cursor:pointer;text-overflow:ellipsis}#cbcode.on{background:var(--acbg);border-color:var(--ac);color:var(--ac)}
+@media (max-width:900px){.bd3 .chartwrap{height:auto}.bd3 .chartbox{flex:none!important;height:54vh;min-height:300px}.bd3 .vebar{display:none}}
+</style>
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script></head>
 <body>
 <header class="top">
@@ -25,11 +34,52 @@
 <script src="static/lnh.js"></script>
 <script src="static/tp_hnx.js"></script>
 <script src="static/nhap_lieu.js"></script>
+<script src="static/lai_suat_my.js"></script>
 <script src="static/app.js"></script>
 <script>
 {
+  /* Biểu đồ: thay trình soạn code bằng khung gọn "Những chỉ báo đã code" ở đầu trang */
+  ['ghi_chu', 'canh_bao'].includes(nho('bd_duoi')) && nho('bd_duoi', '');
+  let dangGan = false;
+  const ganPanel = async () => {
+    const bd = document.getElementById('bd'), rt = document.querySelector('#bd .tvhdr .rt');
+    if (!bd || !rt || rt.querySelector('#cbcode') || dangGan) return;
+    /* Nhóm mã: gộp các nút nhóm thành 1 ô chọn */
+    const loai = bd.querySelector('.wl .loai');
+    if (loai && !bd.querySelector('#nhomSel')) {
+      const bs = [...loai.querySelectorAll('[data-nhom]')], sel = document.createElement('select');
+      sel.id = 'nhomSel'; sel.className = 'nhomsel';
+      sel.innerHTML = bs.map(b => `<option value="${b.dataset.nhom}" ${b.classList.contains('on') ? 'selected' : ''}>${b.textContent.trim()}</option>`).join('');
+      sel.onchange = () => { const b = loai.querySelector(`[data-nhom="${sel.value}"]`); b && b.click(); };
+      loai.after(sel);
+    }
+    dangGan = true; let ds = []; try { ds = await api('/api/code'); } catch (e) {} dangGan = false;
+    if (!rt.isConnected) return ganPanel();
+    if (rt.querySelector('#cbcode')) return;
+    /* Chỉ báo / chiến lược đã code: 1 ô chọn nằm ngang thanh công cụ */
+    const cb = ds.filter(x => x.chi_bao), cl = ds.filter(x => x.chien_luoc);
+    const duoi = nho('bd_duoi') || '', on = duoi === 'code' ? 'cb:' + (nho('bd_cbf') || cb[0]?.file) : duoi === 'tin_hieu' ? 'tf:' + (nho('bd_tf') || cl[0]?.file) : '';
+    const sel = document.createElement('select'); sel.id = 'cbcode'; sel.className = 'tvbtn' + (on ? ' on' : '');
+    sel.title = 'Những chỉ báo đã code (tính sẵn trên app PC, khung 30 phút / 1 giờ / 1 ngày)';
+    const op = (v, t) => `<option value="${v}" ${v === on ? 'selected' : ''}>${t}</option>`;
+    sel.innerHTML = op('', '{ } Chỉ báo đã code') + `<optgroup label="Chỉ báo">${cb.map(x => op('cb:' + x.file, x.ten)).join('')}</optgroup>`
+      + `<optgroup label="Chiến lược (tín hiệu)">${cl.map(x => op('tf:' + x.file, x.ten)).join('')}</optgroup>`;
+    const mo = rt.querySelector('[data-cb]'); rt.insertBefore(sel, mo);
+    const sp = document.createElement('span'); sp.className = 'tvsep'; rt.insertBefore(sp, mo);
+    sel.onchange = () => { const [k, f] = sel.value.split(':');
+      if (k === 'cb') { nho('bd_cbf', f); nho('bd_duoi', 'code'); } else if (k === 'tf') { nho('bd_tf', f); nho('bd_duoi', 'tin_hieu'); } else nho('bd_duoi', '');
+      route(); };
+  };
+  /* Đổi khung khi đang bật chỉ báo code: dựng lại cả trang (tránh lệch khung nhìn) */
+  document.addEventListener('change', e => { if (e.target.id !== 'khung' || nho('bd_duoi') !== 'code') return;
+    e.stopPropagation(); nho('bd_khung', e.target.value); route(); }, true);
+  new MutationObserver(ganPanel).observe(document.getElementById('main'), {childList: true});
+}
+</script>
+<script>
+{
   /* Chỉ cho 3 mục của Reading Hub; theo màu nền của Reading Hub */
-  const OK = ['thong-ke', 'bao-cao', 'bc-phan-tich'];
+  const OK = ['thong-ke', 'bao-cao', 'bc-phan-tich', 'bieu-do'];
   let last = location.hash || '#thong-ke';
   window.onhashchange = () => {
     const p = location.hash.slice(1).split('/')[0];
