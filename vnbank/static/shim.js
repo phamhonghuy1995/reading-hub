@@ -84,6 +84,12 @@
         return pad.length ? {...x, data: pad.concat(d)} : x; });
       return json(r);
     }
+    // Trang Biểu đồ: thêm các nhóm ngành (ICB) vào danh sách mã
+    if (path === '/api/ma' && /^#bieu-do/.test(location.hash)) {
+      const r = await lookup('/api/ma'), ng = await lookup('/api/ma_nganh');
+      if (r && ng) { const o = {...r}; for (const [id, x] of Object.entries(ng)) o['icb_' + id] = x.ds; return json(o); }
+      return json(r === undefined ? await thieu(path) : r);
+    }
     let r = await lookup(keyOf(path, sp));
     if (r === undefined && sp.has('_')) { const q = new URLSearchParams(sp); q.delete('_'); r = await lookup(keyOf(path, q)); }
     return json(r === undefined ? await thieu(path, keyOf(path, sp)) : r);

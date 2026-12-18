@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VNBank trong Reading Hub</title><link rel="stylesheet" href="static/style.css?v=202612190030">
+<title>VNBank trong Reading Hub</title><link rel="stylesheet" href="static/style.css?v=202612190049">
 <style>header.top{display:none}html,body{height:100%}#banweb{display:none}
 /* Báo cáo trên web: chỉ phần Xem trước */
 .bcn{grid-template-columns:minmax(0,1fr)!important}.bcn-ds,.bcn-2>.card:first-child,#bcnNgayW,#bcnDmW,#bcn5Ds,#bcnMoi,#bcnO,#bcnLuu,#bcnDoc,#bcnMd,#bcnTm,#bcnXoa,#bcnTt{display:none!important}
@@ -26,16 +26,16 @@
 </header>
 <main id="main"></main>
 <div id="toast"></div>
-<script src="static/shim.js?v=202612190030"></script>
-<script src="static/dash.js?v=202612190030"></script>
-<script src="static/nh.js?v=202612190030"></script>
-<script src="static/bao_cao.js?v=202612190030"></script>
-<script src="static/bcpt.js?v=202612190030"></script>
-<script src="static/lnh.js?v=202612190030"></script>
-<script src="static/tp_hnx.js?v=202612190030"></script>
-<script src="static/nhap_lieu.js?v=202612190030"></script>
-<script src="static/lai_suat_my.js?v=202612190030"></script>
-<script src="static/app.js?v=202612190030"></script>
+<script src="static/shim.js?v=202612190049"></script>
+<script src="static/dash.js?v=202612190049"></script>
+<script src="static/nh.js?v=202612190049"></script>
+<script src="static/bao_cao.js?v=202612190049"></script>
+<script src="static/bcpt.js?v=202612190049"></script>
+<script src="static/lnh.js?v=202612190049"></script>
+<script src="static/tp_hnx.js?v=202612190049"></script>
+<script src="static/nhap_lieu.js?v=202612190049"></script>
+<script src="static/lai_suat_my.js?v=202612190049"></script>
+<script src="static/app.js?v=202612190049"></script>
 <script>
 {
   /* Biểu đồ: thay trình soạn code bằng khung gọn "Những chỉ báo đã code" ở đầu trang */
@@ -46,10 +46,16 @@
     if (!bd || !rt || rt.querySelector('#cbcode') || dangGan) return;
     /* Nhóm mã: gộp các nút nhóm thành 1 ô chọn */
     const loai = bd.querySelector('.wl .loai');
-    if (loai && !bd.querySelector('#nhomSel')) {
+    if (loai && !bd.querySelector('#nhomSel') && !loai.dataset.dang) {
+      loai.dataset.dang = '1';
       const bs = [...loai.querySelectorAll('[data-nhom]')], sel = document.createElement('select');
       sel.id = 'nhomSel'; sel.className = 'nhomsel';
-      sel.innerHTML = bs.map(b => `<option value="${b.dataset.nhom}" ${b.classList.contains('on') ? 'selected' : ''}>${b.textContent.trim()}</option>`).join('');
+      let ng = {}; try { ng = await api('/api/ma_nganh'); if (!ng || ng.loi) ng = {}; } catch (e) {}
+      const opt = b => { const k = b.dataset.nhom, x = ng[k.replace(/^icb_/, '')];
+        return `<option value="${k}" ${b.classList.contains('on') ? 'selected' : ''}>${x && k.startsWith('icb_') ? x.ten + ' (' + x.ds.length + ')' : b.textContent.trim()}</option>`; };
+      const ds = bs.filter(b => !b.dataset.nhom.startsWith('icb_')), nb = bs.filter(b => b.dataset.nhom.startsWith('icb_'))
+        .sort((a, b) => opt(a).replace(/<[^>]+>/g, '').localeCompare(opt(b).replace(/<[^>]+>/g, ''), 'vi'));
+      sel.innerHTML = `<optgroup label="Danh sách">${ds.map(opt).join('')}</optgroup>` + (nb.length ? `<optgroup label="Theo ngành (ICB)">${nb.map(opt).join('')}</optgroup>` : '');
       sel.onchange = () => { const b = loai.querySelector(`[data-nhom="${sel.value}"]`); b && b.click(); };
       loai.after(sel);
     }
@@ -73,6 +79,12 @@
   /* Đổi khung khi đang bật chỉ báo code: dựng lại cả trang (tránh lệch khung nhìn) */
   document.addEventListener('change', e => { if (e.target.id !== 'khung' || nho('bd_duoi') !== 'code') return;
     e.stopPropagation(); nho('bd_khung', e.target.value); route(); }, true);
+  /* Đổi mã: dựng lại cả trang theo mã mới (giữ khung nhìn đúng ở các phiên gần nhất) */
+  const moMa = ma => { ma = (ma || '').trim().toUpperCase(); if (!ma) return; nho('bd_ma', ma);
+    const h = '#bieu-do/' + encodeURIComponent(ma); if (location.hash === h) route(); else location.hash = h; };
+  document.addEventListener('click', e => { const r = e.target.closest('#bd tr[data-ma]'); if (!r || e.target.closest('[data-xma]')) return;
+    e.stopPropagation(); moMa(r.dataset.ma); }, true);
+  document.addEventListener('keydown', e => { if (e.target.id === 'tim' && e.key === 'Enter') { e.stopPropagation(); moMa(e.target.value); } }, true);
   new MutationObserver(ganPanel).observe(document.getElementById('main'), {childList: true});
 }
 </script>
