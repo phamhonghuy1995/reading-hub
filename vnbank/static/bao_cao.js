@@ -1,10 +1,11 @@
 /* ---------- Báo cáo: Mẫu 1–4 (hằng ngày/tuần), Mẫu 5 (phân tích ngân hàng theo flow 12 bước) ----------
    App tự điền số liệu; các ô [✎ …] là phần anh tự viết. Lưu trong vnbank.db, xuất Word/.md vào bao_cao\hang_ngay.
    Mẫu 5 lưu theo kỳ BCTC + mã (khóa 9T.26_RL_MBB hoặc 9T.26_RL_VCB-CTG-BID), không theo ngày giao dịch. */
-const BCN_MAU = [['6', 'Mẫu 6 · Bản tin ngày'], ['7', 'Mẫu 7 · Bản tin tuần'], ['3', 'Mẫu 3 · Ngày đầy đủ'], ['4', 'Mẫu 4 · Tuần'], ['1', 'Mẫu 1 · Nhanh cuối ngày'], ['2', 'Mẫu 2 · Tiêu chí ngân hàng'], ['5', 'Mẫu 5 · Phân tích ngân hàng (flow 12 bước)'], ['8', 'Mẫu 8 · Phân tích chứng quyền'], ['9', 'Mẫu 9 · Phái sinh VN30F']];
+const BCN_MAU = [['6', 'Mẫu 6 · Bản tin ngày'], ['7', 'Mẫu 7 · Bản tin tuần'], ['3', 'Mẫu 3 · Ngày đầy đủ'], ['4', 'Mẫu 4 · Tuần'], ['1', 'Mẫu 1 · Nhanh cuối ngày'], ['2', 'Mẫu 2 · Tiêu chí ngân hàng'], ['5', 'Mẫu 5 · Phân tích ngân hàng (flow 12 bước)'], ['8', 'Mẫu 8 · Phân tích chứng quyền'], ['9', 'Mẫu 9 · Phái sinh VN30F'], ['10', 'Mẫu 10 · Kịch bản xu hướng VN30F']];
 let BCN_LOC = null;              // tab "Nghiên cứu CW & Phái sinh" chỉ hiện Mẫu 8, 9
 const BCN8_DS = 'TCB,MBB,VPB';
-const bcnDsMau = m => m === '8' ? (nho('bcn8_ds') || BCN8_DS) : (nho('bcn_ds') || BCN_DS);
+const bcnDsMau = m => m === '8' ? (nho('bcn8_ds') || BCN8_DS) : m === '10' ? (nho('bcn10_ds') || '1600, 31/03/2027, 18/09/2026') : (nho('bcn_ds') || BCN_DS);
+const bcnDmNhan = m => m === '10' ? ['Mục tiêu, hết hạn, đỉnh bắt đầu', 'Mức mục tiêu thấp nhất, ngày kết thúc kịch bản, ngày đỉnh bắt đầu xu hướng – vd: 1600, 31/03/2027, 18/09/2026'] : m === '8' ? ['Mã cơ sở', 'Mã cổ phiếu cơ sở của CW, cách nhau bằng dấu phẩy'] : ['Danh mục', 'Mã ngân hàng cho Mẫu 2, cách nhau bằng dấu phẩy'];
 const BCN5_DS = 'VCB,CTG,BID,MBB,TCB';
 const bcn5Ten = k => { const [ky, bc, ma] = (k || '').split('_'); return `${ky} · ${bc === 'HN' ? 'hợp nhất' : 'riêng lẻ'} · ${(ma || '').replace(/-/g, ', ')}`; };
 const BCN_DS = 'VCB,BID,CTG,TCB,MBB,VPB,ACB,HDB';
@@ -97,7 +98,7 @@ function bcnIn(md, bd, ten) {
 }
 
 async function baoCaoNgay() {
-  const DSM = BCN_LOC ? BCN_MAU.filter(x => BCN_LOC.includes(x[0])) : BCN_MAU.filter(x => x[0] !== '9'), KM = BCN_LOC ? 'bcn_mau_cw' : 'bcn_mau';
+  const DSM = BCN_LOC ? BCN_MAU.filter(x => BCN_LOC.includes(x[0])) : BCN_MAU.filter(x => x[0] !== '9' && x[0] !== '10'), KM = BCN_LOC ? 'bcn_mau_cw' : 'bcn_mau';
   let mau = nho(KM) || DSM[0][0], ngay = '', daLuu = false, doi = false, bd = {};
   if (!DSM.some(x => x[0] === mau)) mau = DSM[0][0];
   let bc5 = nho('bcn5_bc') || 'RL', nhieu5 = nho('bcn5_nhieu') === '1', meta5 = null, ky5 = '', ma5 = nho('bcn5_ma') || 'MBB';
@@ -153,10 +154,11 @@ async function baoCaoNgay() {
   const mo = async (moi = false) => {
     if (doi && !confirm('Báo cáo đang có thay đổi chưa lưu. Bỏ thay đổi?')) return;
     $('#bcnDmW').style.display = (mau === '1' || mau === '5' || mau === '9') ? 'none' : '';
+    { const [t, y] = bcnDmNhan(mau); $('#bcnDmW').firstChild.textContent = t + ' '; $('#bcnDm').title = y; }
     $('#bcnNgayW').style.display = mau === '5' ? 'none' : '';
     $('#bcn5').style.display = mau === '5' ? '' : 'none';
     $('#bcnTt').textContent = 'Đang lấy số liệu…';
-    const dm = $('#bcnDm').value.trim(); if (mau !== '9') nho(mau === '8' ? 'bcn8_ds' : 'bcn_ds', dm); nho(KM, mau);
+    const dm = $('#bcnDm').value.trim(); if (mau !== '9') nho(mau === '8' ? 'bcn8_ds' : mau === '10' ? 'bcn10_ds' : 'bcn_ds', dm); nho(KM, mau);
     let url;
     if (mau === '5') {
       if (!meta5 || meta5.bc !== bc5) await nap5();
@@ -274,7 +276,8 @@ function bdSvg(s, tm) {
     ch.forEach((c, i) => {
       const m = BD_MAU[i % BD_MAU.length], dai = c.ten.length * 6.2 + 26;
       if (x + dai > W) { x = 0; T += 16; }
-      out.push(c.kieu === 'cot' || s.loai !== 'duong' ? `<rect x="${x}" y="${T + 3}" width="12" height="9" fill="${m}" opacity="${c.kieu === 'cot' && c.truc === 'phai' ? .45 : .9}"/>`
+      if (c.kieu === 'nen') out.push(`<rect x="${x + 1}" y="${T + 2}" width="5" height="11" fill="${BD_TANG}"/><rect x="${x + 8}" y="${T + 2}" width="5" height="11" fill="${BD_GIAM}"/>`);
+      else out.push(c.kieu === 'cot' || s.loai !== 'duong' ? `<rect x="${x}" y="${T + 3}" width="12" height="9" fill="${m}" opacity="${c.kieu === 'cot' && c.truc === 'phai' ? .45 : .9}"/>`
         : `<line x1="${x}" x2="${x + 14}" y1="${T + 8}" y2="${T + 8}" stroke="${m}" stroke-width="2" ${c.kieu === 'net_dut' ? 'stroke-dasharray="4 3"' : ''}/>`);
       out.push(tx(x + 18, T + 12, c.ten, {size: 11})); x += dai;
     });
@@ -303,7 +306,7 @@ function bdSvg(s, tm) {
     const mien = (ds, tu0) => {
       let v = [];
       if (s.loai === 'chong') s.nhan.forEach((_, i) => { let d = 0, a = 0; ds.forEach(c => { const x = c.gt[i]; if (x > 0) d += x; else if (x < 0) a += x; }); v.push(d, a); });
-      else ds.forEach(c => c.gt.forEach(x => x != null && v.push(x)));
+      else ds.forEach(c => [c.gt, c.kieu === 'nen' ? c.h : null, c.kieu === 'nen' ? c.l : null].forEach(a => a && a.forEach(x => x != null && v.push(x))));
       if (tu0 || s.moc_0) v.push(0);
       const lo = Math.min(...v), hi = Math.max(...v), pad = s.loai === 'chong' ? 0 : (hi - lo) * (tu0 ? .05 : .08);
       return bdBuoc(tu0 && lo >= 0 ? 0 : lo - pad, hi + pad, 5);
@@ -319,7 +322,17 @@ function bdSvg(s, tm) {
     if (s.loai === 'duong') {
       ch.forEach((c, k) => {
         const t = c.truc === 'phai' ? tp : tl, m = BD_MAU[k % BD_MAU.length];
-        if (c.kieu === 'cot') {
+        if (c.kieu === 'nen') {
+          // nến Nhật: c.o/c.h/c.l + gt = giá đóng cửa; tăng xanh, giảm đỏ
+          const w = Math.max(1, band * .62); let cuoi = -1;
+          c.gt.forEach((v, i) => {
+            const o = c.o[i], h = c.h[i], l = c.l[i]; if (v == null || o == null) return; cuoi = i;
+            const mau = v >= o ? BD_TANG : BD_GIAM, ya = sy(Math.max(o, v), t), yb = sy(Math.min(o, v), t);
+            out.push(`<line x1="${xc(i).toFixed(1)}" x2="${xc(i).toFixed(1)}" y1="${sy(h, t).toFixed(1)}" y2="${sy(l, t).toFixed(1)}" stroke="${mau}" stroke-width="1"/>`,
+              `<rect x="${(xc(i) - w / 2).toFixed(1)}" y="${ya.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(.8, yb - ya).toFixed(1)}" fill="${mau}"/>`);
+          });
+          if (cuoi >= 0) out.push(tx(xc(cuoi) + 5, sy(c.gt[cuoi], t) + 4, bdSo(c.gt[cuoi], Math.abs(c.gt[cuoi]) >= 100 ? 0 : 2), {size: 10, fill: c.gt[cuoi] >= c.o[cuoi] ? BD_TANG : BD_GIAM, w: 600}));
+        } else if (c.kieu === 'cot') {
           const y0 = sy(Math.max(t.min, Math.min(0, t.max)), t), w = Math.max(1, band * .7);
           c.gt.forEach((v, i) => { if (v == null) return; const y = sy(v, t);
             const mau = c.truc === 'phai' ? m : v >= 0 ? BD_TANG : BD_GIAM;
@@ -391,7 +404,7 @@ async function baoCao() {
     bcGanTab();
     return;
   }
-  BCN_LOC = tab === 'cwps' ? ['8', '9'] : null;
+  BCN_LOC = tab === 'cwps' ? ['8', '9', '10'] : null;
   await baoCaoNgay();
   M.insertAdjacentHTML('afterbegin', bcTabBar(tab));
   bcGanTab();

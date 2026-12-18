@@ -601,7 +601,7 @@ async function traiPhieu() {
     ['Niềm tin tiêu dùng UMich', k.UMCSENT ? so(k.UMCSENT.v, 1) : '–', 'UMCSENT']];
   M.innerHTML = thanhTab + `
   <div class="grid k8">${o('DGS2', 'US 2 năm')}${o('DGS10', 'US 10 năm')}${o('DGS30', 'US 30 năm')}${o('T10Y2Y', '10N − 2N')}
-  <div class="card kpi"><div class="l">Fed funds (mục tiêu)</div><div class="v">${fed}</div><div class="s mut">EFFR ${k.EFFR ? so(k.EFFR.v) + '%' : '–'}</div></div>${o('DFII10', 'Lợi suất thực 10N')}${o('T10YIE', 'Lạm phát kỳ vọng 10N')}${o('T10Y3M', '10N − 3T')}</div>
+  <div class="card kpi"><div class="l">Fed funds (mục tiêu)</div><div class="v">${fed}</div><div class="s mut">EFFR ${k.EFFR ? so(k.EFFR.v) + '%' : '–'} · SOFR ${k.SOFR ? so(k.SOFR.v) + '%' : '–'} · IORB ${k.IORB ? so(k.IORB.v) + '%' : '–'}${k.SOFR ? ` <span title="ngày dữ liệu SOFR">(${k.SOFR.ngay.slice(8, 10)}/${k.SOFR.ngay.slice(5, 7)})</span>` : ''}</div></div>${o('DFII10', 'Lợi suất thực 10N')}${o('T10YIE', 'Lạm phát kỳ vọng 10N')}${o('T10Y3M', '10N − 3T')}</div>
   <div class="grid c2"><div class="card"><h3>Đường cong lợi suất Mỹ <span style="font-weight:400;font-size:13px"><span style="color:var(--ac)">━ hôm nay</span> · <span class=mut>┅ 1 tháng · ┅ 1 năm trước</span></span></h3><div id="dc"></div></div>
   <div class="card"><h3>US 10 năm và 2 năm <span style="font-weight:400;font-size:13px"><span style="color:var(--ac)">━ 10N</span> · <span style="color:#d6336c">━ 2N</span></span></h3><div id="c10" style="height:300px"></div></div>
   <div class="card"><h3>Số liệu kinh tế Mỹ mới nhất <span class=mut style="font-weight:400;font-size:13px">nguồn FRED</span></h3><table><tr><th>Chỉ tiêu</th><th class=r>Kỳ gần nhất</th><th>Ngày dữ liệu</th></tr>
@@ -760,10 +760,14 @@ async function boLoc() {
 }
 
 /* ---------- Backtest ---------- */
+const BT_GIO = ['1H', '2H', '4H'];
 async function backtestTrang() {
   const ds = (await api('/api/code')).filter(x => x.chien_luoc); let chon = nho('bt_file') || ds[0]?.file, tab = nho('bt_tab') || 'bc', KQ = null;
+  const khung0 = nho('bt_khung') || '1D';
   M.innerHTML = `<div class="bt"><aside class="trai"><b>Cài đặt backtest</b><div style="margin-top:8px">
    <div class="f"><label>Chiến lược (code)</label><select id="f">${ds.map(x => `<option value="${x.file}" ${x.file === chon ? 'selected' : ''}>${x.ten} · ${x.file}</option>`).join('')}</select></div>
+   <div class="f"><label>Khung thời gian</label><select id="khung">${[['1H', '1 giờ'], ['2H', '2 giờ'], ['4H', '4 giờ'], ['1D', 'Ngày'], ['1W', 'Tuần']].map(([v, t]) => `<option value="${v}" ${v === khung0 ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+   <div id="khghi" class="mut" style="font-size:12px;margin:-4px 0 8px"></div>
    <div class="f"><label>Loại tài sản</label><select id="loai"><option value="co_phieu">Cổ phiếu (T+2,5 · lô 100)</option><option value="phai_sinh">Phái sinh VN30F (T+0)</option></select></div>
    <div class="f"><label>Danh sách mã</label><select id="nhom"><option value="ngan_hang">Ngân hàng</option><option value="vn30">VN30</option><option value="theo_doi">Theo dõi</option><option value="phai_sinh">Phái sinh</option><option value="tu_chon">Tự gõ…</option></select></div>
    <div class="f" id="fds" style="display:none"><label>Mã, cách nhau dấu phẩy</label><input id="ds" placeholder="VCB, MBB, TCB"></div>
@@ -771,14 +775,18 @@ async function backtestTrang() {
    <div class="f"><label>Vốn (đồng)</label><input id="von" value="1000000000"></div><div class="f"><label>% vốn mỗi lệnh</label><input id="tl" value="20"></div>
    <div class="f"><label>Tối đa vị thế</label><input id="td" value="5"></div></div>
    <button class="nut" id="chay">▶ Chạy backtest</button>
-   <div class="mut" style="font-size:12px;margin-top:8px">Tín hiệu theo giá đóng cửa, khớp giá mở cửa phiên sau. Phí 0,15% mỗi chiều + thuế bán 0,1%. Dừng lỗ/chốt lời lấy trong file code (DUNG_LO, CHOT_LOI).</div>
+   <div class="mut" style="font-size:12px;margin-top:8px">Tín hiệu theo giá đóng cửa nến, khớp giá mở cửa nến sau. Phí 0,15% mỗi chiều + thuế bán 0,1%. Cổ phiếu: mua ngày T bán sớm nhất phiên T+2 (khung giờ: từ 13h T+2). Dừng lỗ/chốt lời lấy trong file code (DUNG_LO, CHOT_LOI).</div>
    <button class="pill" id="moi" style="width:100%;margin-top:10px">+ Tạo chiến lược mới</button></div></aside>
    <section class="giua"><div class="tabs" style="padding:0 0 8px">${[['bc', 'Báo cáo danh mục'], ['bd', 'Trên biểu đồ 1 mã'], ['tu', 'Tối ưu tham số'], ['ss', 'So sánh chiến lược'], ['code', '{ } Code']].map(([k, t]) => `<button class="pill ${k === tab ? 'on' : ''}" data-bt="${k}">${t}</button>`).join('')}</div><div id="btn"></div></section></div>`;
+  const ghiKhung = () => { const k = $('#khung').value; nho('bt_khung', k);
+    $('#khghi').innerHTML = BT_GIO.includes(k) ? 'Khung giờ: nến 1H có từ 11/2025 (cổ phiếu, VN30F) – FX/hàng hóa từ 11/2024. Nến đang chạy ghép từ nến 30 phút, cập nhật 30 phút/lần trong phiên. Các tham số “số nến” tính theo nến của khung này.' : k === '1W' ? 'Nến tuần gộp từ nến ngày (tuần bắt đầu thứ 2).' : ''; };
+  $('#khung').onchange = () => { ghiKhung(); KQ = null; if (tab === 'bc' || tab === 'bd') moTab(tab); }; ghiKhung();
   $('#nhom').onchange = e => { $('#fds').style.display = e.target.value === 'tu_chon' ? '' : 'none'; if (e.target.value === 'phai_sinh') $('#loai').value = 'phai_sinh'; };
   $('#f').onchange = e => { chon = e.target.value; nho('bt_file', chon); moTab(tab); };
   $('#moi').onclick = async () => { const f = await taoMoi('chien_luoc'); if (f) { nho('bt_file', f); route(); } };
-  const caiDat = () => ({file: chon, loai: $('#loai').value, nhom: $('#nhom').value, ds: $('#ds').value, tu: $('#tu').value, den: $('#den').value,
+  const caiDat = () => ({file: chon, khung: $('#khung').value, loai: $('#loai').value, nhom: $('#nhom').value, ds: $('#ds').value, tu: $('#tu').value, den: $('#den').value,
     von: $('#von').value, ty_le_moi_lenh: (+$('#tl').value || 20) / 100, toi_da_vi_the: $('#td').value});
+  const laGio = () => BT_GIO.includes((KQ && KQ.khung) || $('#khung').value);
   const KPI = (K, o) => o.map(([k, dv, mau]) => `<div class="card kpi"><div class="l">${k}</div><div class="v ${mau && K[k] != null ? (K[k] > 0 ? 'up' : K[k] < 0 ? 'dn' : '') : ''}" style="font-size:19px">${K[k] == null ? '–' : so(K[k], dv === 'n' ? 0 : 2) + (dv === '%' ? '%' : '')}</div></div>`).join('');
   const O = [['Lợi nhuận', '%', 1], ['Lợi nhuận/năm', '%', 1], ['VN-Index cùng kỳ', '%', 1], ['Sụt giảm tối đa', '%', 1], ['Số lệnh', 'n'], ['Tỷ lệ thắng', '%'], ['Profit factor', ''], ['Giữ TB (ngày)', '']];
   async function chayBT() {
@@ -799,72 +807,40 @@ async function backtestTrang() {
       N.innerHTML = `<div class="grid k8" style="padding:0 0 10px">${KPI(KQ.kpi, O)}</div>
         <div class="grid c2" style="padding:0"><div class="card"><h3>Đường vốn <span style="font-weight:400;font-size:13px"><span style="color:var(--ac)">━ chiến lược</span> · <span class=mut>━ VN-Index</span></span></h3><div id="cv" style="height:280px"></div></div>
         <div class="card"><h3>Sụt giảm (%)</h3><div id="cdd" style="height:280px"></div></div></div>
-        <div class="card" style="margin-top:10px;max-height:340px;overflow:auto"><div class=mut style="font-size:13px;margin-bottom:4px">${KQ.ten} · ${KQ.so_ma} mã · lãi TB ${so(KQ.kpi['Lãi TB %'])}% · lỗ TB ${so(KQ.kpi['Lỗ TB %'])}%</div>
-        <table><tr><th>Mã</th><th>Vào</th><th>Ra</th><th class=r>Giá vào</th><th class=r>Giá ra</th><th class=r>KL</th><th class=r>Lãi/lỗ (đ)</th><th class=r>%</th><th class=r>Giữ</th><th>Lý do</th></tr>
+        <div class="card" style="margin-top:10px;max-height:340px;overflow:auto"><div class=mut style="font-size:13px;margin-bottom:4px">${KQ.ten} · khung ${KQ.khung || '1D'} · ${KQ.so_ma} mã · lãi TB ${so(KQ.kpi['Lãi TB %'])}% · lỗ TB ${so(KQ.kpi['Lỗ TB %'])}%</div>
+        <table><tr><th>Mã</th><th>Vào</th><th>Ra</th><th class=r>Giá vào</th><th class=r>Giá ra</th><th class=r>KL</th><th class=r>Lãi/lỗ (đ)</th><th class=r>%</th><th class=r>Giữ (ngày)</th><th>Lý do</th></tr>
         ${KQ.lenh.map(x => `<tr class="hov" data-ma="${x.ma}"><td><b>${x.ma}</b></td><td>${x.vao}</td><td>${x.ra}</td><td class=r>${so(x.gia_vao)}</td><td class=r>${so(x.gia_ra)}</td><td class=r>${so(x.sl, 0)}</td><td class="r ${x.lai > 0 ? 'up' : 'dn'}">${so(x.lai, 0)}</td><td class=r>${pct(x.lai_pct)}</td><td class=r>${x.giu}</td><td class=mut>${x.ly_do}</td></tr>`).join('')}</table></div>`;
-      const cv = moChart($('#cv'), {timeScale: {timeVisible: false}, localization: {locale: 'vi-VN', priceFormatter: v => so(v / 1e9, 2) + ' tỷ'}});
+      const cv = moChart($('#cv'), {timeScale: {timeVisible: laGio()}, localization: {locale: 'vi-VN', priceFormatter: v => so(v / 1e9, 2) + ' tỷ'}});
       cv.addLineSeries({color: css('--ac'), lineWidth: 2}).setData(KQ.von); cv.addLineSeries({color: '#9ca3af', lineWidth: 1.5}).setData(KQ.vni); cv.timeScale().fitContent();
-      const cd = moChart($('#cdd'), {timeScale: {timeVisible: false}});
+      const cd = moChart($('#cdd'), {timeScale: {timeVisible: laGio()}});
       cd.addAreaSeries({lineColor: css('--dn'), topColor: css('--dn') + '10', bottomColor: css('--dn') + '55', lineWidth: 1.5, invertFilledArea: true}).setData(KQ.sut_giam); cd.timeScale().fitContent();
       N.onclick = e => { const r = e.target.closest('[data-ma]'); if (r) { nho('bt_ma', r.dataset.ma); moTab('bd'); } };
     } else if (k === 'bd') {
       const mas = [...new Set(KQ.lenh.map(x => x.ma))].sort(); let ma = nho('bt_ma'); if (!mas.includes(ma)) ma = mas[0];
-      N.innerHTML = `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><select class="pill" id="bma">${mas.map(m => `<option ${m === ma ? 'selected' : ''}>${m}</option>`).join('')}</select><span id="bth" class="mut" style="font-size:13px"></span></div>
+      const kh = KQ.khung || '1D', gio = BT_GIO.includes(kh);
+      N.innerHTML = `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><select class="pill" id="bma">${mas.map(m => `<option ${m === ma ? 'selected' : ''}>${m}</option>`).join('')}</select><span class="pill on" style="cursor:default">${kh}</span><span id="bth" class="mut" style="font-size:13px"></span></div>
         <div class="card" style="padding:6px"><div id="bch" style="height:420px"></div></div><div class="card" style="margin-top:10px;max-height:240px;overflow:auto"><table id="blenh"></table></div>`;
-      const c = moChart($('#bch'));
+      const c = moChart($('#bch'), {timeScale: {timeVisible: gio}});
       const nen = c.addCandlestickSeries({upColor: css('--up'), downColor: css('--dn'), borderVisible: false, wickUpColor: css('--up'), wickDownColor: css('--dn')});
-      async function veMa() { const a = await api(`/api/nen?ma=${ma}&khung=1D`); nen.setData(a);
+      async function veMa() {
+        const a = kh === '1D' ? await api(`/api/nen?ma=${ma}&khung=1D`) : await api(`/api/backtest/nen?ma=${ma}&khung=${kh}`); nen.setData(a);
         const L = KQ.lenh.filter(x => x.ma === ma), mk = [];
-        L.forEach(x => { const tv = a.find(z => new Date((z.time - 7 * 3600) * 1000).toISOString().slice(0, 10) === x.vao), tr = a.find(z => new Date((z.time - 7 * 3600) * 1000).toISOString().slice(0, 10) === x.ra);
+        const ngay1D = z => new Date((z.time - 7 * 3600) * 1000).toISOString().slice(0, 10), ngayW = z => new Date(z.time * 1000).toISOString().slice(0, 10);
+        const tim = (x, vao) => gio ? a.find(z => z.time === (vao ? x.t_vao : x.t_ra)) : a.find(z => (kh === '1D' ? ngay1D(z) : ngayW(z)) === (vao ? x.vao : x.ra));
+        L.forEach(x => { const tv = tim(x, true), tr = tim(x, false);
           if (tv) mk.push({time: tv.time, position: 'belowBar', color: css('--up'), shape: 'arrowUp', text: 'Mua ' + so(x.gia_vao)});
           if (tr) mk.push({time: tr.time, position: 'aboveBar', color: x.lai > 0 ? css('--up') : css('--dn'), shape: 'arrowDown', text: `Bán ${so(x.gia_ra)} (${x.lai_pct > 0 ? '+' : ''}${so(x.lai_pct)}%)`}); });
         nen.setMarkers(mk.sort((p, q) => p.time - q.time));
         const t = L.reduce((s, x) => s + x.lai, 0);
         $('#bth').innerHTML = `${L.length} lệnh · thắng ${L.filter(x => x.lai > 0).length} · tổng <b class="${t >= 0 ? 'up' : 'dn'}">${so(t / 1e6, 1)} tr</b>`;
-        $('#blenh').innerHTML = `<tr><th>Vào</th><th>Ra</th><th class=r>Giá vào</th><th class=r>Giá ra</th><th class=r>Lãi/lỗ</th><th class=r>%</th><th class=r>Giữ</th><th>Lý do</th></tr>` +
+        $('#blenh').innerHTML = `<tr><th>Vào</th><th>Ra</th><th class=r>Giá vào</th><th class=r>Giá ra</th><th class=r>Lãi/lỗ</th><th class=r>%</th><th class=r>Giữ (ngày)</th><th>Lý do</th></tr>` +
           L.map(x => `<tr><td>${x.vao}</td><td>${x.ra}</td><td class=r>${so(x.gia_vao)}</td><td class=r>${so(x.gia_ra)}</td><td class="r ${x.lai > 0 ? 'up' : 'dn'}">${so(x.lai, 0)}</td><td class=r>${pct(x.lai_pct)}</td><td class=r>${x.giu}</td><td class=mut>${x.ly_do}</td></tr>`).join('');
         c.timeScale().fitContent(); }
       $('#bma').onchange = e => { ma = e.target.value; nho('bt_ma', ma); veMa(); }; veMa();
     } else if (k === 'tu') {
-      const ts = await api('/api/code/tham_so?file=' + chon);
-      const ps = Object.entries(ts.tham_so || {});
-      N.innerHTML = `<div class="card"><div style="display:flex;gap:8px;align-items:center"><b>Tối ưu tham số · ${ts.ten || chon}</b><span class="mut" style="font-size:12px">chạy lại backtest với mọi bộ tham số rồi so kết quả</span><button class="nut" id="tchay" style="width:auto;margin-left:auto">▶ Chạy tối ưu</button></div>
-        ${ps.length ? '' : '<div class="mut" style="margin-top:8px">File này chưa khai báo THAM_SO. Thêm vào file code dòng ví dụ: <code>THAM_SO = {\'nhanh\': 10, \'cham\': 30}</code> rồi dùng chúng trong hàm tin_hieu(d, nhanh=10, cham=30).</div>'}
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin-top:10px">
-        ${[...ps.map(([k2, v]) => [k2, v, 'ts']), ['dung_lo', ts.dung_lo ?? 0.06, 'r'], ['chot_loi', ts.chot_loi ?? 0, 'r']].map(([k2, v, kind]) => {
-          const b = kind === 'r' ? [Math.max((+v || 0.05) / 2, 0.01), (+v || 0.05) * 2, 0.02] : [Math.max(+v * .5, 1), +v * 1.5, Math.max(Math.round(+v * .25), 1)];
-          return `<div class="card" style="padding:8px"><b>${k2}</b> <span class=mut style="font-size:12px">hiện tại ${v ?? '–'}</span>
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:4px"><div class="f" style="margin:0"><label>từ</label><input data-p="${k2}" data-k="a" value="${+v ? b[0] : ''}"></div><div class="f" style="margin:0"><label>đến</label><input data-p="${k2}" data-k="b" value="${+v ? b[1] : ''}"></div><div class="f" style="margin:0"><label>bước</label><input data-p="${k2}" data-k="s" value="${+v ? b[2] : ''}"></div></div>
-            <label style="font-size:12px;display:flex;gap:4px;align-items:center;margin-top:4px"><input type="checkbox" data-on="${k2}" ${kind === 'ts' ? 'checked' : ''}> đưa vào tối ưu</label></div>`; }).join('')}</div>
-        <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span class="mut" style="font-size:12px">Sắp xếp theo</span><select class="pill" id="tsx"><option>Lợi nhuận</option><option>Lợi nhuận/năm</option><option>Profit factor</option><option>Tỷ lệ thắng</option><option>Sụt giảm tối đa</option></select><span id="ttd" class="mut" style="font-size:13px"></span></div></div>
-        <div id="tkq" style="margin-top:10px"></div>`;
-      $('#tchay').onclick = async () => {
-        const luoi = {}; document.querySelectorAll('[data-on]').forEach(ch => { if (!ch.checked) return; const p = ch.dataset.on;
-          const g = k2 => +document.querySelector(`[data-p="${p}"][data-k="${k2}"]`).value; if (!g('s')) return; luoi[p] = [g('a'), g('b'), g('s')]; });
-        if (!Object.keys(luoi).length) { toast('Chọn ít nhất 1 tham số'); return; }
-        const r = await post('/api/backtest/toi_uu', {...caiDat(), luoi});
-        $('#ttd').textContent = 'Đang chạy…';
-        const theo = setInterval(async () => { const v = await api('/api/backtest/tien_do?id=' + r.id);
-          if (v.loi) { clearInterval(theo); $('#ttd').innerHTML = `<span class=dn>${v.loi}</span>`; return; }
-          $('#ttd').textContent = `Đang chạy ${v.xong}/${v.tong || '…'} bộ tham số`;
-          if (v.kq) { clearInterval(theo); $('#ttd').textContent = `Xong ${v.kq.so_bo} bộ`; veTU(v.kq, Object.keys(luoi)); } }, 1200);
-      };
-      $('#tsx').onchange = () => { if (window._tuKQ) veTU(window._tuKQ, window._tuKeys); };
-      function veTU(kq, keys) { window._tuKQ = kq; window._tuKeys = keys;
-        const sx = $('#tsx').value, dao = sx === 'Sụt giảm tối đa' ? 1 : -1;
-        const ok = kq.ket_qua.filter(x => x.kpi).sort((a2, b2) => dao * ((a2.kpi[sx] ?? -1e9) - (b2.kpi[sx] ?? -1e9)));
-        let heat = '';
-        if (keys.length === 2) { const [k1, k2] = keys, v1 = [...new Set(ok.map(x => x.tham_so[k1]))].sort((p, q) => p - q), v2 = [...new Set(ok.map(x => x.tham_so[k2]))].sort((p, q) => p - q);
-          const m = {}; ok.forEach(x => m[`${x.tham_so[k1]}|${x.tham_so[k2]}`] = x.kpi[sx]); const vals = ok.map(x => x.kpi[sx]).filter(v => v != null), lo = Math.min(...vals), hi = Math.max(...vals);
-          heat = `<div class="card"><h3>Bản đồ nhiệt · ${sx}</h3><div style="overflow:auto"><table style="font-size:12px"><tr><th>${k1} \\ ${k2}</th>${v2.map(v => `<th class=r>${v}</th>`).join('')}</tr>
-            ${v1.map(x => `<tr><td><b>${x}</b></td>${v2.map(y => { const v = m[`${x}|${y}`]; if (v == null) return '<td></td>'; const t = hi === lo ? .5 : (v - lo) / (hi - lo), g = dao > 0 ? 1 - t : t;
-              return `<td class=r style="background:rgba(${g > .5 ? '0,135,60' : '208,0,0'},${Math.abs(g - .5) * 1.6 + .08});${Math.abs(g - .5) > .35 ? 'color:#fff' : ''}">${so(v, 1)}</td>`; }).join('')}</tr>`).join('')}</table></div></div>`; }
-        $('#tkq').innerHTML = heat + `<div class="card" style="margin-top:10px;max-height:380px;overflow:auto"><h3>Bảng kết quả (${ok.length} bộ)</h3><table><tr>${keys.map(k2 => `<th>${k2}</th>`).join('')}${O.map(([k2]) => `<th class=r>${k2}</th>`).join('')}</tr>
-          ${ok.map((x, i) => `<tr class="${i === 0 ? 'dong-dat' : ''}">${keys.map(k2 => `<td><b>${x.tham_so[k2]}</b></td>`).join('')}${O.map(([k2, dv]) => `<td class="r ${['Lợi nhuận', 'Lợi nhuận/năm', 'Sụt giảm tối đa'].includes(k2) ? (x.kpi[k2] > 0 ? 'up' : 'dn') : ''}">${x.kpi[k2] == null ? '–' : so(x.kpi[k2], dv === 'n' ? 0 : 2)}</td>`).join('')}</tr>`).join('')}</table>
-          <div class="mut" style="font-size:12px;margin-top:6px">Dòng xanh là bộ tốt nhất theo ${sx}. Chép số vào THAM_SO / DUNG_LO trong file code để dùng chính thức.</div></div>`;
-      }
+      await tabToiUu(N);
     } else if (k === 'ss') {
-      N.innerHTML = `<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>So sánh chiến lược</b><span class="mut" style="font-size:12px">chạy nhiều file code trên cùng danh sách mã và khoảng thời gian</span><button class="nut" id="schay" style="width:auto;margin-left:auto">▶ So sánh</button></div>
+      N.innerHTML = `<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>So sánh chiến lược</b><span class="mut" style="font-size:12px">chạy nhiều file code trên cùng danh sách mã, khung và khoảng thời gian</span><button class="nut" id="schay" style="width:auto;margin-left:auto">▶ So sánh</button></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">${ds.map(x => `<label style="display:flex;gap:4px;align-items:center;font-size:14px"><input type="checkbox" data-s="${x.file}" checked> ${x.ten} <span class=mut style="font-size:12px">${x.file}</span></label>`).join('')}</div></div>
         <div id="skq" style="margin-top:10px"></div>`;
       $('#schay').onclick = async () => {
@@ -873,17 +849,160 @@ async function backtestTrang() {
         const r = await post('/api/backtest/so_sanh', {...caiDat(), files});
         if (r.loi) { $('#skq').innerHTML = `<span class=dn>${r.loi}</span>`; return; }
         const ok = r.filter(x => x.kpi); const mau = ['#0040c0', '#d6336c', '#2e8b57', '#e0962a', '#8c6bb1', '#17a2b8'];
-        $('#skq').innerHTML = `<div class="card"><h3>Đường vốn</h3><div id="scv" style="height:320px"></div><div style="font-size:13px;margin-top:4px">${ok.map((x, i) => `<span style="color:${mau[i % mau.length]};margin-right:12px">━ ${x.ten}</span>`).join('')}<span class=mut>━ VN-Index</span></div></div>
+        $('#skq').innerHTML = `<div class="card"><h3>Đường vốn · khung ${$('#khung').value}</h3><div id="scv" style="height:320px"></div><div style="font-size:13px;margin-top:4px">${ok.map((x, i) => `<span style="color:${mau[i % mau.length]};margin-right:12px">━ ${x.ten}</span>`).join('')}<span class=mut>━ VN-Index</span></div></div>
           <div class="card" style="margin-top:10px"><table><tr><th>Chiến lược</th>${O.map(([k2]) => `<th class=r>${k2}</th>`).join('')}</tr>
           ${ok.map(x => `<tr><td><b>${x.ten}</b> <span class=mut style="font-size:12px">${x.file}</span></td>${O.map(([k2, dv]) => `<td class="r ${['Lợi nhuận', 'Lợi nhuận/năm', 'Sụt giảm tối đa'].includes(k2) ? (x.kpi[k2] > 0 ? 'up' : 'dn') : ''}">${x.kpi[k2] == null ? '–' : so(x.kpi[k2], dv === 'n' ? 0 : 2)}</td>`).join('')}</tr>`).join('')}
           ${r.filter(x => x.loi).map(x => `<tr><td>${x.file}</td><td colspan="8" class="dn">${x.loi}</td></tr>`).join('')}</table></div>`;
-        const c = moChart($('#scv'), {timeScale: {timeVisible: false}, localization: {locale: 'vi-VN', priceFormatter: v => so(v / 1e9, 2) + ' tỷ'}});
+        const c = moChart($('#scv'), {timeScale: {timeVisible: BT_GIO.includes($('#khung').value)}, localization: {locale: 'vi-VN', priceFormatter: v => so(v / 1e9, 2) + ' tỷ'}});
         ok.forEach((x, i) => c.addLineSeries({color: mau[i % mau.length], lineWidth: 2, priceLineVisible: false, lastValueVisible: false}).setData(x.von));
         if (ok[0]?.vni?.length) c.addLineSeries({color: '#9ca3af', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false}).setData(ok[0].vni);
         c.timeScale().fitContent();
       };
     } else if (k === 'code') {
       N.innerHTML = `<div class="card">${oCode(chon)}</div>`; $('#ccode').style.height = '320px'; await ganCode(chon, chayBT);
+    }
+  }
+
+  /* ---------- Tối ưu tham số (dễ đọc) ---------- */
+  async function tabToiUu(N) {
+    const ts = await api('/api/code/tham_so?file=' + chon);
+    if (ts.loi) { N.innerHTML = `<div class="card dn">${ts.loi}</div>`; return; }
+    const MT = ts.mo_ta || {}, LC = ts.lua_chon || {};
+    const RR = {dung_lo: ['Dừng lỗ (%)', 'Bán khi giá thấp hơn giá vốn x%. 0 = không dùng'], chot_loi: ['Chốt lời (%)', 'Bán khi giá cao hơn giá vốn x%. 0 = không dùng']};
+    const ten = p => (MT[p] && MT[p][0]) || (RR[p] && RR[p][0]) || p;
+    const giai = p => (MT[p] && MT[p][1]) || (RR[p] && RR[p][1]) || '';
+    const laPct = p => p === 'dung_lo' || p === 'chot_loi';
+    const nhanGT = (p, v) => { const o = (LC[p] || []).find(([a]) => +a === +v); if (o) return o[1]; if (laPct(p)) return v ? so(v * 100, 1) + '%' : 'không dùng'; return v == null ? '–' : Number.isInteger(+v) ? so(+v, 0) : so(+v, 4).replace(/0+$/, '').replace(/[,.]$/, ''); };
+    const ps = [...(ts.thu_tu || Object.keys(ts.tham_so || {})).map(p => [p, ts.tham_so[p]]), ['dung_lo', ts.dung_lo], ['chot_loi', ts.chot_loi]];
+    const tron = x => +(+x).toPrecision(4);
+    const GH = ts.gioi_han || {};
+    const kep = (p, r) => { const g = GH[p]; if (!g) return r; let [a, b, st] = r; a = Math.max(a, g[0]); b = Math.min(b, g[1]); return [tron(a), tron(b), st]; };
+    const macDinh = (p, v) => {
+      if (laPct(p)) { const x = tron(+v ? +v * 100 : (p === 'dung_lo' ? 7 : 10)); const st = Math.max(Math.round(x / 4), 1); return [tron(Math.max(x - 2 * st, 1)), tron(x + 2 * st), st]; }
+      v = +v; if (!v) return kep(p, [0, 4, 1]);
+      if (Number.isInteger(v)) { const st = Math.max(Math.round(v * (v >= 20 ? .1 : .25)), 1); return kep(p, [Math.max(v - 2 * st, 1), v + 2 * st, st]); }
+      const st = tron(v * .25); return kep(p, [tron(Math.max(v - 2 * st, st)), tron(v + 2 * st), st]); };
+    const day = (a, b, st) => { const out = []; if (!(st > 0) || isNaN(a) || isNaN(b)) return out; for (let x = a; x <= b + 1e-9 && out.length < 200; x += st) out.push(tron(x)); return out; };
+    const batDau = (ts.thu_tu || Object.keys(ts.tham_so || {})).filter(p => !LC[p]).slice(0, 2);
+    const the = ([p, v]) => {
+      const on = batDau.includes(p);
+      const hien = `<div class="mut" style="font-size:12px;margin:2px 0 6px">${giai(p) ? giai(p) + ' · ' : ''}đang dùng <b style="color:var(--tx,inherit)">${nhanGT(p, v)}</b> <span style="opacity:.6">(${p})</span></div>`;
+      if (LC[p]) return `<div class="card tu-the" style="padding:8px"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-on="${p}" ${on ? 'checked' : ''}><b>${ten(p)}</b></label>${hien}
+        <div style="display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px">${LC[p].map(([a, b]) => `<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-c="${p}" value="${a}" checked> ${b}</label>`).join('')}</div></div>`;
+      const b = macDinh(p, v);
+      return `<div class="card tu-the" style="padding:8px"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-on="${p}" ${on ? 'checked' : ''}><b>${ten(p)}</b></label>${hien}
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px"><div class="f" style="margin:0"><label>từ${laPct(p) ? ' (%)' : ''}</label><input data-p="${p}" data-k="a" value="${b[0]}"></div><div class="f" style="margin:0"><label>đến${laPct(p) ? ' (%)' : ''}</label><input data-p="${p}" data-k="b" value="${b[1]}"></div><div class="f" style="margin:0"><label>bước</label><input data-p="${p}" data-k="s" value="${b[2]}"></div></div>
+        <div class="mut" style="font-size:12px;margin-top:4px" data-xem="${p}"></div></div>`; };
+    N.innerHTML = `<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Tối ưu tham số · ${ts.ten || chon}</b><span class="pill on" style="cursor:default">khung ${$('#khung').value}</span><button class="nut" id="tchay" style="width:auto;margin-left:auto">▶ Chạy tối ưu</button></div>
+      <div class="mut" style="font-size:13px;margin-top:6px"><b>Cách dùng:</b> ① tích các tham số muốn thử và đặt khoảng quét (các tham số không tích giữ nguyên giá trị đang dùng) → ② bấm <b>Chạy tối ưu</b>: app chạy lại backtest với từng tổ hợp trên danh sách mã, khung và thời gian bên trái → ③ đọc phần <b>Kết luận</b> và bấm <b>Áp dụng</b> để ghi bộ đã chọn vào file code.</div>
+      ${ps.length > 2 ? '' : '<div class="mut" style="margin-top:8px">File này chưa khai báo THAM_SO. Thêm vào file code dòng ví dụ: <code>THAM_SO = {\'nhanh\': 10, \'cham\': 30}</code> rồi dùng chúng trong hàm tin_hieu(d, nhanh=10, cham=30). Thêm <code>MO_TA</code> / <code>LUA_CHON</code> để hiện tên dễ đọc.</div>'}
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;margin-top:10px">${ps.map(the).join('')}</div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px">
+        <span id="tdem" style="font-size:13px"></span>
+        <span class="mut" style="font-size:12px;margin-left:auto">Xếp hạng theo</span><select class="pill" id="tsx">${['Điểm cân bằng', 'Lợi nhuận/năm', 'Lợi nhuận', 'Profit factor', 'Tỷ lệ thắng', 'Sụt giảm tối đa'].map(x => `<option>${x}</option>`).join('')}</select>
+        <span class="mut" style="font-size:12px">Bỏ bộ có ít hơn</span><input id="tmin" value="10" style="width:46px"><span class="mut" style="font-size:12px">lệnh</span></div>
+      <div id="ttd" class="mut" style="font-size:13px;margin-top:4px"></div></div>
+      <div id="tkq" style="margin-top:10px"></div>
+      <div class="card mut" style="margin-top:10px;font-size:12px;line-height:1.6"><b>Đọc chỉ số:</b> <b>Lợi nhuận</b> – lãi/lỗ cả giai đoạn · <b>LN/năm</b> – quy ra mỗi năm · <b>Sụt giảm tối đa</b> – mức lỗ sâu nhất tính từ đỉnh vốn (càng gần 0 càng tốt) · <b>Tỷ lệ thắng</b> – % lệnh có lãi · <b>Profit factor</b> – tổng lãi ÷ tổng lỗ (trên 1,5 là tốt) · <b>Điểm cân bằng</b> – LN/năm ÷ sụt giảm tối đa (từ 1 trở lên là đáng chú ý; tránh chọn bộ lãi cao nhưng sụt sâu).</div>`;
+    const docLuoi = () => { const luoi = {}, n = {};
+      document.querySelectorAll('[data-on]').forEach(ch => { const p = ch.dataset.on; let vals;
+        if (LC[p]) vals = [...document.querySelectorAll(`[data-c="${p}"]`)].filter(c => c.checked).map(c => +c.value);
+        else { const g = k2 => parseFloat(String(document.querySelector(`[data-p="${p}"][data-k="${k2}"]`).value).replace(',', '.')); vals = day(g('a'), g('b'), g('s'));
+          const xem = document.querySelector(`[data-xem="${p}"]`); if (xem) xem.textContent = ch.checked ? (vals.length ? `→ ${vals.length} giá trị: ${vals.slice(0, 8).map(v => laPct(p) ? v + '%' : v).join(', ')}${vals.length > 8 ? ', …' : ''}` : '→ khoảng chưa hợp lệ') : ''; }
+        if (!ch.checked || !vals.length) return;
+        luoi[p] = {ds: laPct(p) ? vals.map(v => tron(v / 100)) : vals}; n[p] = vals.length; });
+      return [luoi, Object.values(n).reduce((a, b) => a * b, 1) * (Object.keys(n).length ? 1 : 0)]; };
+    const capNhatDem = () => { const [l, tong] = docLuoi(); const nh = $('#nhom').value, so_ma = nh === 'tu_chon' ? $('#ds').value.split(',').filter(x => x.trim()).length : null;
+      $('#tdem').innerHTML = !tong ? '<span class=mut>Chưa chọn tham số nào</span>' : `Sẽ chạy <b>${Math.min(tong, 400)}</b> bộ tham số${so_ma ? ` × ${so_ma} mã` : ''}${tong > 400 ? ` <span class=dn>(có ${tong} tổ hợp – chỉ chạy 400 bộ đầu; tăng “bước” hoặc bỏ bớt tham số)</span>` : ''}`; };
+    N.querySelectorAll('input').forEach(x => x.addEventListener('input', capNhatDem)); capNhatDem();
+    $('#tchay').onclick = async () => {
+      const [luoi, tong] = docLuoi();
+      if (!tong) { toast('Tích ít nhất 1 tham số'); return; }
+      const r = await post('/api/backtest/toi_uu', {...caiDat(), luoi});
+      $('#ttd').textContent = 'Đang chạy…'; $('#tchay').disabled = true;
+      const theo = setInterval(async () => { const v = await api('/api/backtest/tien_do?id=' + r.id);
+        if (v.loi) { clearInterval(theo); $('#tchay').disabled = false; $('#ttd').innerHTML = `<span class=dn>${v.loi}</span>`; return; }
+        $('#ttd').textContent = `Đang chạy ${v.xong}/${v.tong || '…'} bộ tham số…`;
+        if (v.kq) { clearInterval(theo); $('#tchay').disabled = false; $('#ttd').textContent = `Xong ${v.kq.so_bo} bộ · khung ${$('#khung').value}`; veTU(v.kq, Object.keys(luoi)); } }, 1200);
+    };
+    const lai = () => { if (window._tuKQ) veTU(window._tuKQ, window._tuKeys); };
+    $('#tsx').onchange = lai; $('#tmin').onchange = lai;
+
+    function veTU(kq, keys) {
+      window._tuKQ = kq; window._tuKeys = keys;
+      const sx = $('#tsx').value, dao = sx === 'Sụt giảm tối đa' ? 1 : -1, minL = +$('#tmin').value || 0;
+      const diem = K => K['Lợi nhuận/năm'] == null || K['Sụt giảm tối đa'] == null ? null : K['Lợi nhuận/năm'] / Math.max(Math.abs(K['Sụt giảm tối đa']), 1);
+      const gt = K => sx === 'Điểm cân bằng' ? diem(K) : K[sx];
+      const fm = v => v == null ? '–' : so(v, 2);
+      const tat = kq.ket_qua.filter(x => x.kpi), loi = kq.ket_qua.filter(x => x.loi);
+      const ok = tat.filter(x => (x.kpi['Số lệnh'] || 0) >= minL).sort((a, b) => sx === 'Sụt giảm tối đa' ? (b.kpi[sx] ?? -1e9) - (a.kpi[sx] ?? -1e9) : (gt(b.kpi) ?? -1e9) - (gt(a.kpi) ?? -1e9));
+      if (!ok.length) { $('#tkq').innerHTML = `<div class="card">Không có bộ nào đủ ${minL} lệnh (${tat.length} bộ chạy xong${loi.length ? `, ${loi.length} bộ lỗi: ${loi[0].loi}` : ''}). Giảm ô “Bỏ bộ có ít hơn … lệnh”, thêm mã hoặc kéo dài thời gian.</div>`; return; }
+      const best = ok[0], goc = kq.goc;
+      const giaTri = {}; keys.forEach(k2 => giaTri[k2] = [...new Set(tat.map(x => x.tham_so[k2]))].sort((p, q) => p - q));
+      const chip = (p, v) => `<span class="pill" style="cursor:default;margin:2px">${ten(p)} = <b>${nhanGT(p, v)}</b></span>`;
+      // cảnh báo / nhận xét
+      const nx = [];
+      const nL = best.kpi['Số lệnh'] || 0;
+      if (nL < 30) nx.push(['⚠️', `Bộ tốt nhất chỉ có <b>${nL} lệnh</b> – mẫu nhỏ, kết quả dễ do may rủi. Nên thêm mã, kéo dài thời gian hoặc dùng khung nhỏ hơn.`]);
+      keys.filter(p => !LC[p] && giaTri[p].length > 2).forEach(p => { const v = best.tham_so[p], a = giaTri[p];
+        if (v === a[0] || v === a[a.length - 1]) nx.push(['↔️', `<b>${ten(p)}</b> = ${nhanGT(p, v)} nằm ở <b>${v === a[0] ? 'đầu' : 'cuối'} khoảng quét</b> – nên mở rộng khoảng về phía này xem còn tốt hơn không.`]); });
+      const lanCan = ok.filter(x => x !== best && keys.filter(p => x.tham_so[p] !== best.tham_so[p]).length === 1 && keys.every(p => { const a = giaTri[p], i1 = a.indexOf(x.tham_so[p]), i0 = a.indexOf(best.tham_so[p]); return Math.abs(i1 - i0) <= 1; }));
+      const vb = gt(best.kpi);
+      if ((best.kpi['Lợi nhuận'] ?? 0) <= 0) nx.unshift(['⛔', `<b>Cả bộ tốt nhất vẫn lỗ</b> (${fm(best.kpi['Lợi nhuận'])}%) – với danh sách mã, khung và giai đoạn này chiến lược chưa có lợi thế. Thử khung khác, nhóm mã khác hoặc mở rộng tham số; đừng áp dụng chỉ vì “lỗ ít nhất”.`]);
+      else if (lanCan.length && vb != null && vb > 0) {
+        const tb = lanCan.map(x => gt(x.kpi)).filter(v => v != null).reduce((a, b, _, r) => a + b / r.length, 0);
+        if (vb > 0 && tb < vb * 0.5) nx.push(['🎯', `<b>Đỉnh nhọn:</b> các bộ sát bên chỉ đạt TB ${fm(tb)} so với ${fm(vb)} – dễ là trùng hợp với dữ liệu quá khứ (overfit). Nên chọn bộ nằm giữa vùng xanh của bản đồ nhiệt.`]);
+        else nx.push(['✅', `<b>Vùng ổn định:</b> ${lanCan.length} bộ sát bên đạt TB ${fm(tb)} (bộ tốt nhất ${fm(vb)}) – kết quả không phụ thuộc một con số may mắn.`]);
+      }
+      if (goc && goc.kpi) { const vg = gt(goc.kpi);
+        if (vg != null && vb != null && vb <= vg) nx.push(['ℹ️', `Tham số đang dùng đã đạt ${fm(vg)} – không có bộ nào tốt hơn theo “${sx}”. Có thể giữ nguyên.`]); }
+      nx.push(['🧪', 'Kết quả tối ưu trên dữ liệu quá khứ luôn đẹp hơn thực tế. Trước khi áp dụng, đổi <b>Từ ngày / Đến ngày</b> sang giai đoạn khác (hoặc danh sách mã khác) rồi chạy backtest lại để kiểm tra.']);
+      const SS = [['Lợi nhuận', '%'], ['Lợi nhuận/năm', '%'], ['Sụt giảm tối đa', '%'], ['Số lệnh', 'n'], ['Tỷ lệ thắng', '%'], ['Profit factor', ''], ['Giữ TB (ngày)', '']];
+      const o1 = (K, k2, dv) => K[k2] == null ? '–' : so(K[k2], dv === 'n' ? 0 : 2) + (dv === '%' ? '%' : '');
+      const ketLuan = `<div class="card"><h3>Kết luận</h3>
+        <div style="font-size:14px">Bộ tốt nhất theo <b>${sx}</b> (trong ${ok.length} bộ có từ ${minL} lệnh):</div><div style="margin:6px 0">${keys.map(p => chip(p, best.tham_so[p])).join('')}</div>
+        <table style="max-width:640px"><tr><th></th>${SS.map(([k2]) => `<th class=r>${k2}</th>`).join('')}<th class=r>Điểm cân bằng</th></tr>
+          ${goc && goc.kpi ? `<tr><td class=mut>Đang dùng</td>${SS.map(([k2, dv]) => `<td class=r>${o1(goc.kpi, k2, dv)}</td>`).join('')}<td class=r>${fm(diem(goc.kpi))}</td></tr>` : ''}
+          <tr class="dong-dat"><td><b>Bộ tốt nhất</b></td>${SS.map(([k2, dv]) => `<td class="r ${['Lợi nhuận', 'Lợi nhuận/năm', 'Sụt giảm tối đa'].includes(k2) ? (best.kpi[k2] > 0 ? 'up' : 'dn') : ''}">${o1(best.kpi, k2, dv)}</td>`).join('')}<td class=r><b>${fm(diem(best.kpi))}</b></td></tr></table>
+        <div style="margin-top:8px;font-size:13px;line-height:1.7">${nx.map(([i, t]) => `<div>${i} ${t}</div>`).join('')}</div>
+        <button class="nut" data-ap="0" style="width:auto;margin-top:8px">✔ Áp dụng bộ này vào file ${chon}</button></div>`;
+      // độ nhạy từng tham số
+      const nhay = keys.map(p => { const nhom = giaTri[p].map(v => { const xs = ok.filter(x => x.tham_so[p] === v).map(x => gt(x.kpi)).filter(z => z != null); return [v, xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null]; });
+        const vs = nhom.map(z => z[1]).filter(z => z != null); return {p, nhom, bien: vs.length ? Math.max(...vs) - Math.min(...vs) : 0}; }).sort((a, b) => b.bien - a.bien);
+      const maxBien = Math.max(...nhay.map(z => z.bien), 1e-9), allV = nhay.flatMap(z => z.nhom.map(q => q[1])).filter(z => z != null), vLo = Math.min(...allV), vHi = Math.max(...allV);
+      const doNhay = `<div class="card" style="margin-top:10px"><h3>Mỗi tham số ảnh hưởng thế nào <span class=mut style="font-weight:400;font-size:12px">– ${sx} trung bình theo từng giá trị (các tham số khác lấy trung bình)</span></h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px">${nhay.map(({p, nhom, bien}) => `<div><div style="font-size:13px;margin-bottom:4px"><b>${ten(p)}</b> <span class="${bien / maxBien > .6 ? 'dn' : 'mut'}" style="font-size:12px">· ảnh hưởng ${bien / maxBien > .6 ? 'mạnh' : bien / maxBien > .25 ? 'vừa' : 'nhẹ'}</span></div>
+          ${nhom.map(([v, m]) => `<div style="display:grid;grid-template-columns:120px 1fr 60px;gap:6px;align-items:center;font-size:12px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${nhanGT(p, v)}">${nhanGT(p, v)}${v === best.tham_so[p] ? ' ★' : ''}</span>
+            <div style="height:10px;background:var(--bd,#eee);border-radius:3px;position:relative"><div style="position:absolute;left:0;top:0;bottom:0;width:${m == null ? 0 : 8 + 92 * (dao < 0 ? (m - vLo) : (vHi - m)) / Math.max(vHi - vLo, 1e-9)}%;background:${m == null ? 'transparent' : (sx === 'Sụt giảm tối đa' ? m > -15 : m > 0) ? 'var(--up)' : 'var(--dn)'};border-radius:3px;opacity:.75"></div></div><span class=r>${fm(m)}</span></div>`).join('')}</div>`).join('')}</div>
+        <div class="mut" style="font-size:12px;margin-top:6px">Thanh càng dài càng tốt (xanh = có lãi, đỏ = lỗ). Các thanh dài gần bằng nhau = tham số ít quan trọng; chênh nhau nhiều = tham số cần chọn kỹ. ★ là giá trị của bộ tốt nhất.</div></div>`;
+      // bản đồ nhiệt (chọn 2 tham số)
+      let heat = '';
+      if (keys.length >= 2) {
+        const h1 = window._tuH1 && keys.includes(window._tuH1) ? window._tuH1 : nhay[0].p, h2 = window._tuH2 && keys.includes(window._tuH2) && window._tuH2 !== h1 ? window._tuH2 : nhay.find(z => z.p !== h1).p;
+        const v1 = giaTri[h1], v2 = giaTri[h2], m = {};
+        ok.forEach(x => { const k3 = x.tham_so[h1] + '|' + x.tham_so[h2], v = gt(x.kpi); if (v == null) return; (m[k3] = m[k3] || []).push(v); });
+        const tb = k3 => m[k3] ? m[k3].reduce((a, b) => a + b, 0) / m[k3].length : null;
+        const vals = Object.keys(m).map(tb), lo = Math.min(...vals), hi = Math.max(...vals);
+        heat = `<div class="card" style="margin-top:10px"><h3>Bản đồ nhiệt · ${sx} <span class=mut style="font-weight:400;font-size:12px">${keys.length > 2 ? '– ô = trung bình các tham số còn lại' : ''}</span></h3>
+          <div style="display:flex;gap:6px;align-items:center;font-size:12px;margin-bottom:6px">Hàng <select class="pill" id="th1">${keys.map(p => `<option value="${p}" ${p === h1 ? 'selected' : ''}>${ten(p)}</option>`).join('')}</select> Cột <select class="pill" id="th2">${keys.map(p => `<option value="${p}" ${p === h2 ? 'selected' : ''}>${ten(p)}</option>`).join('')}</select></div>
+          <div style="overflow:auto"><table style="font-size:12px"><tr><th>${ten(h1)} ↓ \\ ${ten(h2)} →</th>${v2.map(v => `<th class=r>${nhanGT(h2, v)}</th>`).join('')}</tr>
+          ${v1.map(x => `<tr><td><b>${nhanGT(h1, x)}</b></td>${v2.map(y => { const v = tb(x + '|' + y); if (v == null) return '<td></td>'; const t = hi === lo ? .5 : (v - lo) / (hi - lo), g = dao > 0 ? 1 - t : t;
+            return `<td class=r style="background:rgba(${g > .5 ? '0,135,60' : '208,0,0'},${Math.abs(g - .5) * 1.6 + .08});${Math.abs(g - .5) > .35 ? 'color:#fff' : ''}${x === best.tham_so[h1] && y === best.tham_so[h2] ? ';outline:2px solid #111' : ''}">${so(v, 1)}</td>`; }).join('')}</tr>`).join('')}</table></div>
+          <div class="mut" style="font-size:12px;margin-top:4px">Xanh đậm = tốt, đỏ = kém. Ưu tiên vùng xanh rộng (nhiều ô xanh liền nhau) hơn một ô xanh lẻ loi. Ô viền đen = bộ tốt nhất.</div></div>`;
+      }
+      const bang = `<div class="card" style="margin-top:10px;max-height:420px;overflow:auto"><h3>Bảng xếp hạng (${ok.length} bộ${tat.length > ok.length ? ` · ẩn ${tat.length - ok.length} bộ ít lệnh` : ''}${loi.length ? ` · ${loi.length} bộ lỗi` : ''})</h3>
+        <table><tr><th>#</th>${keys.map(p => `<th>${ten(p)}</th>`).join('')}${SS.map(([k2]) => `<th class=r>${k2}</th>`).join('')}<th class=r>Điểm cân bằng</th><th></th></tr>
+        ${ok.slice(0, 100).map((x, i) => `<tr class="${i === 0 ? 'dong-dat' : ''}"><td class=mut>${i + 1}</td>${keys.map(p => `<td><b>${nhanGT(p, x.tham_so[p])}</b></td>`).join('')}${SS.map(([k2, dv]) => `<td class="r ${['Lợi nhuận', 'Lợi nhuận/năm', 'Sụt giảm tối đa'].includes(k2) ? (x.kpi[k2] > 0 ? 'up' : 'dn') : ''}">${o1(x.kpi, k2, dv)}</td>`).join('')}<td class=r>${fm(diem(x.kpi))}</td><td><button class="pill" data-ap="${i}" style="font-size:12px">Áp dụng</button></td></tr>`).join('')}</table>
+        ${ok.length > 100 ? '<div class="mut" style="font-size:12px">Hiện 100 bộ đầu.</div>' : ''}</div>`;
+      $('#tkq').innerHTML = ketLuan + doNhay + heat + bang;
+      if ($('#th1')) { $('#th1').onchange = e => { window._tuH1 = e.target.value; lai(); }; $('#th2').onchange = e => { window._tuH2 = e.target.value; lai(); }; }
+      $('#tkq').querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => {
+        const x = ok[+b.dataset.ap]; if (!x) return;
+        const moTa = keys.map(p => `${ten(p)} = ${nhanGT(p, x.tham_so[p])}`).join('\n');
+        if (!confirm(`Ghi bộ tham số này vào file ${chon}?\n\n${moTa}\n\n(Bản cũ được lưu thành ${chon}.bak)`)) return;
+        const r = await post('/api/code/ap_dung', {file: chon, tham_so: x.tham_so});
+        toast(r.ok ? 'Đã ghi tham số vào file – bấm Chạy backtest để xem kết quả mới' : 'Lỗi: ' + r.loi);
+      });
     }
   }
   moTab(tab);
@@ -2239,11 +2358,12 @@ async function tienTeTinDung() {
 }
 /* Tiền tệ gồm 2 mục: Lãi suất LNH & OMO · Tăng trưởng tín dụng (M2, tiền gửi) */
 async function tienTe() {
-  const TT_TAB = [['lnh', 'Lãi suất LNH & OMO'], ['td', 'Tăng trưởng tín dụng']];
-  const tab = nho('tt_tab') === 'td' ? 'td' : 'lnh';
+  const TT_TAB = [['lnh', 'Lãi suất LNH & OMO'], ['td', 'Tăng trưởng tín dụng'], ['my', 'Lãi suất Mỹ']];
+  const tab = ['td', 'my'].includes(nho('tt_tab')) ? nho('tt_tab') : 'lnh';
   api('/api/tien_te/phien_ban').then(r => { _ttPB = r.v; }).catch(() => {});
   const thanh = `<div class="tabs tt-tabs">${TT_TAB.map(([k, t]) => `<button class="pill ${k === tab ? 'on' : ''}" data-tt="${k}">${t}</button>`).join('')}</div>`;
   if (tab === 'lnh') { M.innerHTML = thanh + '<div id="lnhKhoi"></div>'; await veLnh($('#lnhKhoi')); }
+  else if (tab === 'my') { M.innerHTML = thanh + '<div id="lsmKhoi"></div>'; await veLaiSuatMy($('#lsmKhoi')); }
   else { await tienTeTinDung(); M.insertAdjacentHTML('afterbegin', thanh); }
   M.querySelectorAll('[data-tt]').forEach(b => b.onclick = () => { if (b.dataset.tt === tab) return; nho('tt_tab', b.dataset.tt); xoaCharts(); tienTe(); });
 }
