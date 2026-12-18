@@ -560,6 +560,8 @@ async function bieuDo(maChon) {
       $('#tvten').textContent = inf.ten && inf.ten !== maChon ? `${maChon} · ${inf.ten}` : maChon;
       $('#tvmeta').textContent = `· ${(KHUNG.find(k => k[0] === khung) || ['', khung])[1]}${inf.san ? ' · ' + inf.san : ''}`;
     }).catch(() => {});
+    // xoá đường chỉ báo của mã/khung cũ trước khi nạp nến mới: nếu không, trục thời gian gộp cả mốc cũ và khung nhìn bị lệch
+    [...Object.values(sMa), ...sBB].forEach(s => s.setData([])); codeLines.forEach(s => { try { c.removeSeries(s); } catch (e) {} }); codeLines = [];
     nen.setData(duLieuChinh()); kl.setData(a.map(r => ({time: r.time, value: r.value, color: r.close >= r.open ? css('--up') + '66' : css('--dn') + '66'})));
     if (!a.length) $('#tvohlc').innerHTML = '<span class=mut>chưa có dữ liệu – bấm Cập nhật ngay</span>'; else veOHLC(null);
     c.timeScale().setVisibleLogicalRange({from: Math.max(0, a.length - 160), to: a.length + 3});
